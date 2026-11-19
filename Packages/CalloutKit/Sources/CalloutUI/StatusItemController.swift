@@ -19,6 +19,8 @@ final class StatusItemController: NSObject, NSWindowDelegate, NSMenuDelegate, NS
     private let updater: (any Updater)?
     private let hotkeyItem = NSMenuItem()
     private let connectItem = NSMenuItem()
+    private let updateItem = NSMenuItem()
+    private var updateWaiting = false
 
     init(actions: Actions, updater: (any Updater)? = nil) {
         self.actions = actions
@@ -50,8 +52,12 @@ final class StatusItemController: NSObject, NSWindowDelegate, NSMenuDelegate, NS
         menu.addItem(withTitle: "Settings…", action: #selector(showSettings), keyEquivalent: ",").target = self
         menu.addItem(.separator())
         menu.addItem(withTitle: "About Callout", action: #selector(showAbout), keyEquivalent: "").target = self
-        if updater != nil {
-            menu.addItem(withTitle: "Check for Updates…", action: #selector(checkForUpdates), keyEquivalent: "").target = self
+        if let updater {
+            updateItem.title = "Check for Updates…"
+            updateItem.action = #selector(checkForUpdates)
+            updateItem.target = self
+            menu.addItem(updateItem)
+            updater.onUpdateWaitingChange = { [weak self] waiting in self?.showUpdateWaiting(waiting) }
         }
         menu.addItem(withTitle: "Quit Callout", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         item.menu = menu
@@ -89,8 +95,14 @@ final class StatusItemController: NSObject, NSWindowDelegate, NSMenuDelegate, NS
         updater?.checkForUpdates()
     }
 
+    private func showUpdateWaiting(_ waiting: Bool) {
+        updateWaiting = waiting
+        item.button?.image = MenuBarIcon.image(updateWaiting: waiting)
+        updateItem.title = waiting ? "Update Available…" : "Check for Updates…"
+    }
+
     func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
-        menuItem.action != #selector(checkForUpdates) || updater?.canCheckForUpdates == true
+        menuItem.action != #selector(checkForUpdates) || updateWaiting || updater?.canCheckForUpdates == true
     }
 
     // MARK: Files dropped on the icon
@@ -160,14 +172,33 @@ enum AboutPanel {
 enum MenuBarIcon {
     static let size = NSSize(width: 18, height: 18)
 
-    static func image() -> NSImage {
+    static func image(updateWaiting: Bool = false) -> NSImage {
         let image = NSImage(size: size, flipped: true) { _ in
+            // The layer keeps the dot's clear margin from cutting through to the menu bar.
+            let context = NSGraphicsContext.current?.cgContext
+            context?.beginTransparencyLayer(auxiliaryInfo: nil)
             draw()
+            if updateWaiting {
+                drawDot()
+            }
+            context?.endTransparencyLayer()
             return true
         }
         image.isTemplate = true
-        image.accessibilityDescription = "Callout"
+        image.accessibilityDescription = updateWaiting ? "Callout, update available" : "Callout"
         return image
+    }
+
+    /// A dot on the tile's top-right corner, set apart from it by a clear ring.
+    private static func drawDot() {
+        func circle(radius: CGFloat) -> NSBezierPath {
+            NSBezierPath(ovalIn: NSRect(x: 14.6 - radius, y: 3.4 - radius, width: radius * 2, height: radius * 2))
+        }
+        NSGraphicsContext.current?.compositingOperation = .clear
+        circle(radius: 4.2).fill()
+        NSGraphicsContext.current?.compositingOperation = .sourceOver
+        NSColor.black.setFill()
+        circle(radius: 2.8).fill()
     }
 
     /// Drawn top-down on the 18-point grid.
