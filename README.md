@@ -24,6 +24,8 @@ Callout runs on macOS 14 or later, on Apple silicon and Intel.
    /plugin install callout@callout
    ```
 
+   Without the plugin, nothing from Claude Code opens in Callout. Until it is installed, the app shows these commands in its first review and in Settings.
+
 The app doesn't update itself yet. To hear about new versions, choose Watch → Custom → Releases at the top of this page.
 
 ## Building
