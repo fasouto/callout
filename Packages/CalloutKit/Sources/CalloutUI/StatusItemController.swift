@@ -1,4 +1,5 @@
 import AppKit
+import ClaudeCodeAdapter
 
 /// The menu-bar icon and its menu. An `NSStatusItem` rather than SwiftUI's
 /// `MenuBarExtra`, because the icon has to accept dropped files.
@@ -10,11 +11,13 @@ final class StatusItemController: NSObject, NSWindowDelegate, NSMenuDelegate {
         var openFile: (URL) -> Void
         var showHistory: () -> Void
         var showSettings: () -> Void
+        var pluginStatus: () -> ClaudeCodePlugin.Status = { ClaudeCodePlugin.status() }
     }
 
     private let item: NSStatusItem
     private let actions: Actions
     private let hotkeyItem = NSMenuItem()
+    private let connectItem = NSMenuItem()
 
     init(actions: Actions) {
         self.actions = actions
@@ -38,6 +41,10 @@ final class StatusItemController: NSObject, NSWindowDelegate, NSMenuDelegate {
         menu.addItem(withTitle: "Mark Up Clipboard Text", action: #selector(reviewClipboardText), keyEquivalent: "").target = self
         menu.addItem(.separator())
         menu.addItem(withTitle: "History…", action: #selector(showHistory), keyEquivalent: "").target = self
+        connectItem.title = "Connect Claude Code…"
+        connectItem.action = #selector(showSettings)
+        connectItem.target = self
+        menu.addItem(connectItem)
         menu.addItem(withTitle: "Settings…", action: #selector(showSettings), keyEquivalent: ",").target = self
         menu.addItem(.separator())
         menu.addItem(withTitle: "About Callout", action: #selector(showAbout), keyEquivalent: "").target = self
@@ -45,7 +52,10 @@ final class StatusItemController: NSObject, NSWindowDelegate, NSMenuDelegate {
         item.menu = menu
     }
 
+    var menu: NSMenu? { item.menu }
+
     func menuNeedsUpdate(_ menu: NSMenu) {
+        connectItem.isHidden = actions.pluginStatus() == .installed
         // Shown as a reminder of the shortcut; the menu item itself has no key equivalent.
         hotkeyItem.title = "Mark Up Selection (\(Hotkey.stored.display))"
     }
