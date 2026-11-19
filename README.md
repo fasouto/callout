@@ -27,7 +27,7 @@ Callout runs on macOS 14 or later, on Apple silicon and Intel.
 
    Without the plugin, nothing from Claude Code opens in Callout. Until it is installed, the app shows this command in its first review and in Settings.
 
-The app doesn't update itself yet. To hear about new versions, choose Watch → Custom → Releases at the top of this page.
+Versions after 0.1.1 check for updates by themselves. The second time Callout opens, it asks whether to check automatically, and *Check for Updates…* in its menu-bar menu checks right away. Copies of 0.1.1 or earlier don't update, so download the newest DMG once.
 
 ## Building
 
@@ -65,6 +65,8 @@ Callout lives in the menu bar. Its icon is a rounded square with lines of text, 
 Both scripts sign with your Apple Development certificate when the Mac has one. To make one, add your Apple ID in Xcode's Settings → Accounts, then choose Manage Certificates → + → Apple Development. With it, macOS keeps the Accessibility permission from one build to the next. Without it, the scripts sign ad hoc, and you have to allow each new build again.
 
 `scripts/release.sh` builds the download, `build/release/Callout-<version>.dmg`. The app in it runs on Apple silicon and Intel. It is signed with a Developer ID certificate, notarized by Apple and stapled, so it opens without a warning on any Mac. The script needs that certificate (Manage Certificates → + → Developer ID Application, which takes the paid Apple Developer Program) and a `notarytool` keychain profile named `callout-notary`. If either is missing, it says how to make it.
+
+The script also writes `build/release/appcast.xml`, the file installed copies check for a new version. It holds the DMG's signature, made with the Sparkle key in your login Keychain, and the release notes from the Markdown file named by `CALLOUT_RELEASE_NOTES`. At the end, the script prints the `gh release create` command that attaches the DMG and the appcast. If the key is missing, the script says how to create it. Back the key up. If it is lost, copies already installed can never update again. `scripts/release.sh --no-appcast` builds and notarizes without the key, for a test.
 
 To work on it in Xcode, run `xcodegen generate && open Callout.xcodeproj`, select your team under Signing & Capabilities, and run the `Callout` scheme (`⌘R`). To build it under your own name, change `me.fabiosouto` to a prefix you own, in `project.yml` (`bundleIdPrefix` and each `PRODUCT_BUNDLE_IDENTIFIER`) and in `CalloutPaths.bundleIdentifier`.
 
