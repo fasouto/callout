@@ -97,7 +97,7 @@ targets:
         # GitHub sends this address to the newest release's appcast.xml.
         SUFeedURL: https://github.com/fasouto/callout/releases/latest/download/appcast.xml
         # The public half of the key release.sh signs updates with.
-        SUPublicEDKey: REPLACE_WITH_SPARKLE_PUBLIC_KEY
+        SUPublicEDKey: nKvr30XBAUG5/syaVfvJgV1GTkAuyqH3Pm9mspEECo8=
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: me.fabiosouto.Callout
