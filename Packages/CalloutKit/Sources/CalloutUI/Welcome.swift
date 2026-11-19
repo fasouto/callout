@@ -1,4 +1,5 @@
 import CalloutCore
+import ClaudeCodeAdapter
 import AppKit
 import SwiftUI
 
@@ -162,6 +163,7 @@ final class WelcomeFinish: NSObject, NSWindowDelegate {
         window.delegate = self
         window.contentView = NSHostingView(rootView: WelcomeFinishView(
             feedback: feedback,
+            plugin: ClaudeCodePlugin.status(),
             setUpHotkey: { [weak self] in
                 self?.window?.close()
                 setUpHotkey()
@@ -182,8 +184,13 @@ final class WelcomeFinish: NSObject, NSWindowDelegate {
 
 struct WelcomeFinishView: View {
     let feedback: String
+    let plugin: ClaudeCodePlugin.Status
     let setUpHotkey: () -> Void
     let close: () -> Void
+
+    @State private var copied = false
+
+    private var notice: PluginNotice { PluginNotice(status: plugin) }
 
     private var isAllowed: Bool { SelectionCapture.isAllowed }
 
@@ -192,7 +199,7 @@ struct WelcomeFinishView: View {
             Text("Handed in")
                 .font(.system(size: 24, weight: .bold, design: .serif))
                 .padding(.bottom, 6)
-            Text("This is what Claude receives. In Claude Code it goes back by itself: when you review a plan, or a reply with /callout.")
+            Text(notice.welcomeText)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.bottom, 16)
@@ -209,6 +216,11 @@ struct WelcomeFinishView: View {
             .background(Color(nsColor: .textBackgroundColor), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(.separator))
             .padding(.bottom, 18)
+
+            if plugin != .installed {
+                pluginSetup
+                    .padding(.bottom, 18)
+            }
 
             HStack {
                 Text(isAllowed
@@ -236,5 +248,30 @@ struct WelcomeFinishView: View {
         .padding(.bottom, 22)
         .frame(width: 560, alignment: .topLeading)
         .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private var pluginSetup: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            if let hint = notice.welcomeHint {
+                Text(hint)
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+            }
+            if notice.showsCommands {
+                HStack(alignment: .top) {
+                    Text(ClaudeCodePlugin.installCommands.joined(separator: "\n"))
+                        .font(.system(size: 12.5, design: .monospaced))
+                        .textSelection(.enabled)
+                    Spacer()
+                    Button(copied ? "Copied" : PluginNotice.copyButton) {
+                        PluginNotice.copyCommands()
+                        copied = true
+                    }
+                }
+                .padding(12)
+                .background(Color(nsColor: .textBackgroundColor), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(.separator))
+            }
+        }
     }
 }

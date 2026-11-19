@@ -49,7 +49,7 @@ let package = Package(
         // The whole app except its bundle. A library so it also builds without Xcode.
         .target(
             name: "CalloutUI",
-            dependencies: ["CalloutCore", "CalloutIPC", "CalloutStore"]
+            dependencies: ["CalloutCore", "CalloutIPC", "CalloutStore", "ClaudeCodeAdapter"]
         ),
         // Runs the app unbundled, for development without Xcode.
         .executableTarget(
@@ -74,7 +74,7 @@ let package = Package(
         ),
         .testTarget(
             name: "CalloutUITests",
-            dependencies: ["CalloutUI", "CalloutIPC"]
+            dependencies: ["CalloutUI", "CalloutIPC", "ClaudeCodeAdapter"]
         ),
     ]
 )

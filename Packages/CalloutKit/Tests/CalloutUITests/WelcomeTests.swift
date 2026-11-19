@@ -1,3 +1,4 @@
+import ClaudeCodeAdapter
 import CalloutCore
 import CalloutStore
 import AppKit
@@ -101,7 +102,7 @@ extension OnTheMainThread {
                     .write(to: URL(fileURLWithPath: directory).appendingPathComponent("welcome-\(suffix).png"))
             }
 
-            let finish = NSHostingView(rootView: WelcomeFinishView(feedback: session.feedback(), setUpHotkey: {}, close: {}))
+            let finish = NSHostingView(rootView: WelcomeFinishView(feedback: session.feedback(), plugin: ClaudeCodePlugin.Status.installed, setUpHotkey: {}, close: {}))
             finish.frame = NSRect(origin: .zero, size: finish.fittingSize)
             let finishWindow = SnapshotWindow(contentRect: finish.frame, styleMask: [.titled], backing: .buffered, defer: false)
             finishWindow.isReleasedWhenClosed = false
