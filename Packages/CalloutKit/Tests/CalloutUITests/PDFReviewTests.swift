@@ -425,7 +425,18 @@ extension OnTheMainThread {
 
         /// A drag that ends a little past the end of a line, level with it, selects to
         /// the end of that line, though the longer line above or below is nearer the pointer.
-        @Test func draggingPastTheEndOfALineSelectsToTheEndOfThatLine() throws {
+        ///
+        /// It runs in a process of its own. Once a process has taken events from AppKit's
+        /// queue, AppKit stops the main run loop whenever the window server sends it one.
+        /// Between two tests that loop is the one the test runner waits in, and the
+        /// process then exits with status 0 before the remaining tests run.
+        @Test func draggingPastTheEndOfALineSelectsToTheEndOfThatLine() async {
+            await #expect(processExitsWith: .success) {
+                try await MainActor.run { try PDFReviewTests().dragPastTheEndOfALine() }
+            }
+        }
+
+        private func dragPastTheEndOfALine() throws {
             let harness = try makeHarness(pages: [[
                 "Ada Lovelace",
                 "Built browser automation for insurance price comparison.",
