@@ -17,14 +17,15 @@ Callout runs on macOS 14 or later, on Apple silicon and Intel.
 
 1. Download the DMG from the [latest release](https://github.com/fasouto/callout/releases/latest).
 2. Open it and drag Callout to Applications. Apple notarized the app, so it opens without a warning.
-3. In Claude Code, add the plugin:
+3. In Terminal, install the Claude Code plugin:
 
    ```
-   /plugin marketplace add fasouto/callout
-   /plugin install callout@callout
+   claude plugin install callout --marketplace fasouto/callout
    ```
 
-   Without the plugin, nothing from Claude Code opens in Callout. Until it is installed, the app shows these commands in its first review and in Settings.
+   Inside Claude Code, `/plugin marketplace add fasouto/callout` followed by `/plugin install callout@callout` does the same.
+
+   Without the plugin, nothing from Claude Code opens in Callout. Until it is installed, the app shows this command in its first review and in Settings.
 
 The app doesn't update itself yet. To hear about new versions, choose Watch → Custom → Releases at the top of this page.
 
@@ -161,7 +162,13 @@ In the app bundle, the tool is at `Callout.app/Contents/Helpers/callout`.
 
 ## The Claude Code plugin
 
-The plugin is in `plugin/`, and this repository is its marketplace:
+The plugin is in `plugin/`, and this repository is its marketplace. In Terminal, one command adds the marketplace and installs the plugin:
+
+```
+claude plugin install callout --marketplace fasouto/callout
+```
+
+Inside Claude Code, the same is two commands:
 
 ```
 /plugin marketplace add fasouto/callout

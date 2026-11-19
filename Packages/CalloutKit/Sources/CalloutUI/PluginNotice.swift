@@ -16,12 +16,19 @@ struct PluginNotice {
     var welcomeHint: String? {
         switch status {
         case .installed: nil
-        case .disabled: "The plugin is installed but turned off. Turn it on in /plugin, in Claude Code."
-        case .missing: "Type these in Claude Code."
+        case .disabled: "The plugin is installed but turned off. Paste this in Terminal, then start a new Claude Code session."
+        case .missing: "Paste this in Terminal, then start a new Claude Code session."
         }
     }
 
-    var showsCommands: Bool { status == .missing }
+    /// What the person pastes in Terminal.
+    var command: String? {
+        switch status {
+        case .installed: nil
+        case .disabled: ClaudeCodePlugin.enableCommand
+        case .missing: ClaudeCodePlugin.installCommand
+        }
+    }
 
     var settingsValue: String {
         switch status {
@@ -34,15 +41,16 @@ struct PluginNotice {
     var settingsHint: String? {
         switch status {
         case .installed: nil
-        case .disabled: "Turn it on in /plugin, in Claude Code, then start a new session."
-        case .missing: "Paste the two lines in Claude Code, then start a new session."
+        case .disabled: "Paste the copied command in Terminal to turn it on, then start a new Claude Code session."
+        case .missing: "Paste the copied command in Terminal, then start a new Claude Code session."
         }
     }
 
-    static let copyButton = "Copy Commands"
+    static let copyButton = "Copy Command"
 
-    static func copyCommands() {
+    func copyCommand() {
+        guard let command else { return }
         NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(ClaudeCodePlugin.installCommands.joined(separator: "\n"), forType: .string)
+        NSPasteboard.general.setString(command, forType: .string)
     }
 }

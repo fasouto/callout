@@ -10,11 +10,10 @@ public enum ClaudeCodePlugin {
         case missing
     }
 
-    /// The commands that install it, typed in Claude Code.
-    public static let installCommands = [
-        "/plugin marketplace add fasouto/callout",
-        "/plugin install callout@callout",
-    ]
+    /// Typed in a terminal. It adds the marketplace first, so it is the only step.
+    public static let installCommand = "claude plugin install callout --marketplace fasouto/callout"
+
+    public static let enableCommand = "claude plugin enable callout@callout"
 
     /// Reads `~/.claude` under `home`. A file that is missing or unreadable counts as no plugin.
     public static func status(home: String = NSHomeDirectory()) -> Status {

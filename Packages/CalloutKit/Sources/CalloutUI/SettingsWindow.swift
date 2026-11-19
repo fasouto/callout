@@ -127,19 +127,21 @@ struct SettingsView: View {
 
             Section {
                 LabeledContent("Plugin") {
-                    switch plugin {
-                    case .installed:
-                        Label(notice.settingsValue, systemImage: "checkmark.circle.fill")
-                            .foregroundStyle(.green)
-                    case .disabled:
-                        Label(notice.settingsValue, systemImage: "exclamationmark.triangle")
-                            .foregroundStyle(.orange)
-                    case .missing:
-                        HStack {
+                    HStack {
+                        switch plugin {
+                        case .installed:
+                            Label(notice.settingsValue, systemImage: "checkmark.circle.fill")
+                                .foregroundStyle(.green)
+                        case .disabled:
+                            Label(notice.settingsValue, systemImage: "exclamationmark.triangle")
+                                .foregroundStyle(.orange)
+                        case .missing:
                             Text(notice.settingsValue)
                                 .foregroundStyle(.orange)
+                        }
+                        if notice.command != nil {
                             Button(pluginCopied ? "Copied" : PluginNotice.copyButton) {
-                                PluginNotice.copyCommands()
+                                notice.copyCommand()
                                 pluginCopied = true
                             }
                         }

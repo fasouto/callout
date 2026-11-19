@@ -257,17 +257,17 @@ struct WelcomeFinishView: View {
                     .font(.callout)
                     .foregroundStyle(.secondary)
             }
-            if notice.showsCommands {
-                HStack(alignment: .top) {
-                    Text(ClaudeCodePlugin.installCommands.joined(separator: "\n"))
-                        .font(.system(size: 12.5, design: .monospaced))
+            if let command = notice.command {
+                VStack(alignment: .leading, spacing: 10) {
+                    Text(command)
+                        .font(.system(size: 12, design: .monospaced))
                         .textSelection(.enabled)
-                    Spacer()
                     Button(copied ? "Copied" : PluginNotice.copyButton) {
-                        PluginNotice.copyCommands()
+                        notice.copyCommand()
                         copied = true
                     }
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(12)
                 .background(Color(nsColor: .textBackgroundColor), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                 .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(.separator))

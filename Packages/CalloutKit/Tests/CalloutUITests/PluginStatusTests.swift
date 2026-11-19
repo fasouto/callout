@@ -40,48 +40,50 @@ extension OnTheMainThread {
             host(SettingsView(showOnboarding: {}, readPlugin: { status }), width: 500)
         }
 
-        @Test func theWelcomeShowsTheCommandsWhenThePluginIsMissing() {
+        @Test func theWelcomeShowsTheInstallCommandWhenThePluginIsMissing() {
             let notice = PluginNotice(status: .missing)
             #expect(notice.welcomeText.contains("Claude Code needs the Callout plugin"))
             #expect(!notice.welcomeText.contains("by itself"))
-            #expect(notice.showsCommands)
-            #expect(ClaudeCodePlugin.installCommands == ["/plugin marketplace add fasouto/callout", "/plugin install callout@callout"])
+            #expect(notice.command == "claude plugin install callout --marketplace fasouto/callout")
             let (view, window) = welcome(.missing)
             snapshot(view, window, as: "welcome-plugin-missing")
         }
 
-        @Test func theWelcomeSaysToTurnTheDisabledPluginOn() {
+        @Test func theWelcomeShowsTheEnableCommandWhenThePluginIsTurnedOff() {
             let notice = PluginNotice(status: .disabled)
             #expect(notice.welcomeHint?.contains("turned off") == true)
-            #expect(notice.welcomeHint?.contains("/plugin") == true)
-            #expect(!notice.showsCommands)
+            #expect(notice.command == "claude plugin enable callout@callout")
+            let (view, window) = welcome(.disabled)
+            snapshot(view, window, as: "welcome-plugin-disabled")
         }
 
         @Test func theWelcomeKeepsItsTextWhenThePluginIsInstalled() {
             let notice = PluginNotice(status: .installed)
             #expect(notice.welcomeText.contains("goes back by itself"))
             #expect(notice.welcomeHint == nil)
-            #expect(!notice.showsCommands)
+            #expect(notice.command == nil)
             let (view, window) = welcome(.installed)
             snapshot(view, window, as: "welcome-plugin-installed")
         }
 
-        @Test func copyingPutsBothCommandsOnThePasteboard() {
+        @Test func copyingPutsTheCommandOnThePasteboard() {
             _ = NSApplication.shared
             let before = NSPasteboard.general.string(forType: .string)
             defer {
                 NSPasteboard.general.clearContents()
                 if let before { NSPasteboard.general.setString(before, forType: .string) }
             }
-            PluginNotice.copyCommands()
-            #expect(NSPasteboard.general.string(forType: .string) == "/plugin marketplace add fasouto/callout\n/plugin install callout@callout")
+            PluginNotice(status: .missing).copyCommand()
+            #expect(NSPasteboard.general.string(forType: .string) == ClaudeCodePlugin.installCommand)
+            PluginNotice(status: .disabled).copyCommand()
+            #expect(NSPasteboard.general.string(forType: .string) == ClaudeCodePlugin.enableCommand)
         }
 
         @Test func settingsSayEachStatus() {
             #expect(PluginNotice(status: .missing).settingsValue == "Not installed")
             #expect(PluginNotice(status: .missing).settingsHint != nil)
             #expect(PluginNotice(status: .disabled).settingsValue == "Turned off")
-            #expect(PluginNotice(status: .disabled).settingsHint?.contains("/plugin") == true)
+            #expect(PluginNotice(status: .disabled).settingsHint?.contains("Terminal") == true)
             #expect(PluginNotice(status: .installed).settingsValue == "Installed")
             #expect(PluginNotice(status: .installed).settingsHint == nil)
         }
