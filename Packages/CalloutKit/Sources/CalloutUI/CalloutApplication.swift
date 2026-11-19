@@ -9,8 +9,9 @@ import CoreServices
 public enum CalloutApplication {
     private static let delegate = AppDelegate()
 
-    public static func run() {
+    public static func run(updater: (any Updater)? = nil) {
         let application = NSApplication.shared
+        delegate.updater = updater
         application.delegate = delegate
         // A menu-bar app: no Dock icon, and windows only when there is something to review.
         application.setActivationPolicy(.accessory)
@@ -69,6 +70,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         super.init()
     }
 
+    var updater: (any Updater)?
     private var statusItem: StatusItemController?
     private var ipc: IPCService?
 
@@ -97,7 +99,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             openFile: { [weak self] url in self?.capture.review(file: url, origin: .fileDrop) },
             showHistory: { [weak self] in self?.history.show() },
             showSettings: { [weak self] in self?.settings.show() }
-        ))
+        ), updater: updater)
 
         // Development aid: `CalloutApp --review <file>` opens that file at launch.
         let arguments = CommandLine.arguments

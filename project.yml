@@ -31,6 +31,8 @@ targets:
     dependencies:
       - package: CalloutKit
         product: CalloutUI
+      - package: CalloutKit
+        product: CalloutUpdates
       # The Share menu entry, embedded in Contents/PlugIns.
       - target: CalloutShare
       # The command-line tool ships inside the bundle, at Contents/Helpers/callout;
@@ -53,6 +55,20 @@ targets:
           mkdir -p "$helpers"
           cp -f "$BUILT_PRODUCTS_DIR/callout" "$helpers/callout"
           codesign --force --sign "${EXPANDED_CODE_SIGN_IDENTITY:--}" --options runtime "${OTHER_CODE_SIGN_FLAGS:---timestamp=none}" "$helpers/callout"
+      # Xcode signs Sparkle.framework as it embeds it, but leaves the programs
+      # inside with Sparkle's ad hoc signatures, which notarization rejects.
+      # The XPC services are only for sandboxed apps, so they go. The commands
+      # are the ones on Sparkle's "Sandboxing and code signing" page, without --deep.
+      - name: Sign Sparkle's helpers
+        basedOnDependencyAnalysis: false
+        inputFiles:
+          - $(TARGET_BUILD_DIR)/$(FRAMEWORKS_FOLDER_PATH)/Sparkle.framework
+        script: |
+          sparkle="$TARGET_BUILD_DIR/$FRAMEWORKS_FOLDER_PATH/Sparkle.framework"
+          rm -rf "$sparkle/XPCServices" "$sparkle/Versions/B/XPCServices"
+          for part in "$sparkle/Versions/B/Autoupdate" "$sparkle/Versions/B/Updater.app" "$sparkle"; do
+            codesign --force --sign "${EXPANDED_CODE_SIGN_IDENTITY:--}" --options runtime "${OTHER_CODE_SIGN_FLAGS:---timestamp=none}" "$part"
+          done
     info:
       path: App/Info.plist
       properties:
@@ -78,6 +94,10 @@ targets:
           - CFBundleURLName: me.fabiosouto.Callout
             CFBundleURLSchemes:
               - callout
+        # GitHub sends this address to the newest release's appcast.xml.
+        SUFeedURL: https://github.com/fasouto/callout/releases/latest/download/appcast.xml
+        # The public half of the key release.sh signs updates with.
+        SUPublicEDKey: REPLACE_WITH_SPARKLE_PUBLIC_KEY
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: me.fabiosouto.Callout

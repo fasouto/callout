@@ -4,7 +4,7 @@ import ClaudeCodeAdapter
 /// The menu-bar icon and its menu. An `NSStatusItem` rather than SwiftUI's
 /// `MenuBarExtra`, because the icon has to accept dropped files.
 @MainActor
-final class StatusItemController: NSObject, NSWindowDelegate, NSMenuDelegate {
+final class StatusItemController: NSObject, NSWindowDelegate, NSMenuDelegate, NSMenuItemValidation {
     struct Actions {
         var markUpSelection: () -> Void
         var reviewClipboard: () -> Void
@@ -14,13 +14,15 @@ final class StatusItemController: NSObject, NSWindowDelegate, NSMenuDelegate {
         var pluginStatus: () -> ClaudeCodePlugin.Status = { ClaudeCodePlugin.status() }
     }
 
-    private let item: NSStatusItem
+    let item: NSStatusItem
     private let actions: Actions
+    private let updater: (any Updater)?
     private let hotkeyItem = NSMenuItem()
     private let connectItem = NSMenuItem()
 
-    init(actions: Actions) {
+    init(actions: Actions, updater: (any Updater)? = nil) {
         self.actions = actions
+        self.updater = updater
         item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         super.init()
 
@@ -48,6 +50,9 @@ final class StatusItemController: NSObject, NSWindowDelegate, NSMenuDelegate {
         menu.addItem(withTitle: "Settings…", action: #selector(showSettings), keyEquivalent: ",").target = self
         menu.addItem(.separator())
         menu.addItem(withTitle: "About Callout", action: #selector(showAbout), keyEquivalent: "").target = self
+        if updater != nil {
+            menu.addItem(withTitle: "Check for Updates…", action: #selector(checkForUpdates), keyEquivalent: "").target = self
+        }
         menu.addItem(withTitle: "Quit Callout", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         item.menu = menu
     }
@@ -78,6 +83,14 @@ final class StatusItemController: NSObject, NSWindowDelegate, NSMenuDelegate {
 
     @objc private func showAbout() {
         AboutPanel.show()
+    }
+
+    @objc private func checkForUpdates() {
+        updater?.checkForUpdates()
+    }
+
+    func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
+        menuItem.action != #selector(checkForUpdates) || updater?.canCheckForUpdates == true
     }
 
     // MARK: Files dropped on the icon

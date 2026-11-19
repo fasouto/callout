@@ -8,6 +8,7 @@ let package = Package(
         .library(name: "CalloutCore", targets: ["CalloutCore"]),
         .library(name: "CalloutUI", targets: ["CalloutUI"]),
         .library(name: "CalloutCLIKit", targets: ["CalloutCLIKit"]),
+        .library(name: "CalloutUpdates", targets: ["CalloutUpdates"]),
     ],
     dependencies: [
         // Markdown parsing with source ranges for every node. 0.x minors may break API.
@@ -15,6 +16,8 @@ let package = Package(
         // SQLite for plan versions, history and snippets: migrations, full-text
         // search, and the aggregate queries a later version needs.
         .package(url: "https://github.com/groue/GRDB.swift.git", from: "7.0.0"),
+        // Updates for copies installed from the DMG. 2.9 reads release notes in Markdown.
+        .package(url: "https://github.com/sparkle-project/Sparkle", from: "2.10.1"),
     ],
     targets: [
         .target(
@@ -50,6 +53,12 @@ let package = Package(
         .target(
             name: "CalloutUI",
             dependencies: ["CalloutCore", "CalloutIPC", "CalloutStore", "ClaudeCodeAdapter"]
+        ),
+        // Only the app bundle links this, so the development build and the
+        // tests never load Sparkle.
+        .target(
+            name: "CalloutUpdates",
+            dependencies: ["CalloutUI", .product(name: "Sparkle", package: "Sparkle")]
         ),
         // Runs the app unbundled, for development without Xcode.
         .executableTarget(
