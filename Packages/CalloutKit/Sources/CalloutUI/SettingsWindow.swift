@@ -1,4 +1,5 @@
 import CalloutStore
+import ClaudeCodeAdapter
 import AppKit
 import SwiftUI
 
@@ -45,8 +46,23 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
 
 struct SettingsView: View {
     let showOnboarding: () -> Void
-    var showWelcome: () -> Void = {}
+    var showWelcome: () -> Void
+    /// Read again every tick, so the row flips once the plugin is installed.
+    let readPlugin: () -> ClaudeCodePlugin.Status
 
+    init(
+        showOnboarding: @escaping () -> Void, showWelcome: @escaping () -> Void = {},
+        readPlugin: @escaping () -> ClaudeCodePlugin.Status = { ClaudeCodePlugin.status() }
+    ) {
+        self.showOnboarding = showOnboarding
+        self.showWelcome = showWelcome
+        self.readPlugin = readPlugin
+        _plugin = State(initialValue: readPlugin())
+    }
+
+    @State private var plugin: ClaudeCodePlugin.Status
+    private var notice: PluginNotice { PluginNotice(status: plugin) }
+    @State private var pluginCopied = false
     @State private var hotkey = Hotkey.stored
     @State private var isAllowed = SelectionCapture.isAllowed
     @State private var refused = false
@@ -110,6 +126,30 @@ struct SettingsView: View {
             }
 
             Section {
+                LabeledContent("Plugin") {
+                    switch plugin {
+                    case .installed:
+                        Label(notice.settingsValue, systemImage: "checkmark.circle.fill")
+                            .foregroundStyle(.green)
+                    case .disabled:
+                        Label(notice.settingsValue, systemImage: "exclamationmark.triangle")
+                            .foregroundStyle(.orange)
+                    case .missing:
+                        HStack {
+                            Text(notice.settingsValue)
+                                .foregroundStyle(.orange)
+                            Button(pluginCopied ? "Copied" : PluginNotice.copyButton) {
+                                PluginNotice.copyCommands()
+                                pluginCopied = true
+                            }
+                        }
+                    }
+                }
+                if let hint = notice.settingsHint {
+                    Text(hint)
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                }
                 LabeledContent("Command-line tool") {
                     if let toolPath {
                         Button(copied ? "Copied" : "Copy Install Command") {
@@ -134,7 +174,10 @@ struct SettingsView: View {
         .formStyle(.grouped)
         .frame(width: 500)
         .fixedSize(horizontal: false, vertical: true)
-        .onReceive(timer) { _ in isAllowed = SelectionCapture.isAllowed }
+        .onReceive(timer) { _ in
+            isAllowed = SelectionCapture.isAllowed
+            plugin = readPlugin()
+        }
     }
 }
 
