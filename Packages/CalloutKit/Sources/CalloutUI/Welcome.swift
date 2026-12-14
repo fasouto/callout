@@ -53,8 +53,7 @@ struct LessonStep: Identifiable {
 enum Lesson {
     private static let claim = "keeps every result forever"
 
-    /// The steps, with the keys as they are set: with vim keys on, the letters
-    /// alone, and a comment is started with c rather than by typing.
+    /// The steps, with the keys as they are set: Keep is Shift-K with vim keys on.
     static var steps: [LessonStep] {
         let vim = Keymap.usesVimKeys
         return [
@@ -66,9 +65,7 @@ enum Lesson {
             },
             LessonStep(
                 id: 2, title: "Question a claim",
-                instruction: vim
-                    ? "Select **\(claim)**, press C and say what worries you."
-                    : "Select **\(claim)** and type what worries you."
+                instruction: "Select **\(claim)**, press C and say what worries you."
             ) { session in
                 let found = (session.source as NSString).range(of: claim)
                 let words = TextSpan(found.location, NSMaxRange(found))

@@ -373,9 +373,12 @@ extension OnTheMainThread {
                 || session.feedback().contains("### 1. Insert after (page 2)\n> Worked at CERN\nAdd: (2019 to 2024)\n"))
         }
 
-        @Test func typingOnASelectionWritesAComment() throws {
+        @Test func cOnASelectionStartsAComment() throws {
             let harness = try makeHarness()
             try select("Built browser automation", page: 0, in: harness)
+            try press("c", keyCode: 8, in: harness)
+            #expect(harness.session.marks.map(\.kind) == [.comment])
+            #expect(harness.session.marks.first?.note?.isEmpty ?? true)
             for key in "why?" { try press(String(key), keyCode: 0, in: harness) }
             #expect(harness.session.marks.map(\.kind) == [.comment])
             #expect(harness.session.marks.first?.note == "why?")
@@ -388,18 +391,19 @@ extension OnTheMainThread {
         @Test func keysPressedWhileTheCommentsFieldTakesTheKeyboardAreInTheComment() throws {
             let harness = try makeHarness()
             try select("Built browser automation", page: 0, in: harness)
-            try press("w", keyCode: 0, in: harness)
+            try press("c", keyCode: 8, in: harness)
             harness.window.contentView?.layoutSubtreeIfNeeded()
             RunLoop.main.run(until: Date().addingTimeInterval(0.1))
             #expect(harness.window.firstResponder === harness.view, "the field has not taken the keyboard yet")
-            for key in "hy?" { try press(String(key), keyCode: 0, in: harness) }
+            for key in "why?" { try press(String(key), keyCode: 0, in: harness) }
             #expect(harness.session.marks.map(\.kind) == [.comment])
             #expect(harness.session.marks.first?.note == "why?")
         }
 
-        @Test func typingOnANewSelectionAfterTheFieldHadTheKeyboardStartsANewComment() async throws {
+        @Test func cOnANewSelectionAfterTheFieldHadTheKeyboardStartsANewComment() async throws {
             let harness = try makeHarness()
             try select("Built browser automation", page: 0, in: harness)
+            try press("c", keyCode: 8, in: harness)
             try press("w", keyCode: 0, in: harness)
             settle(harness.window)
             try await Task.sleep(for: .milliseconds(60))
@@ -407,8 +411,28 @@ extension OnTheMainThread {
 
             harness.window.makeFirstResponder(harness.view)
             try select("Worked at CERN", page: 1, in: harness)
+            try press("c", keyCode: 8, in: harness)
             for key in "ok" { try press(String(key), keyCode: 0, in: harness) }
             #expect(harness.session.marks.map(\.note) == ["w", "ok"])
+        }
+
+        @Test func aPlainMarkLetterOnASelectionRunsTheMark() throws {
+            let harness = try makeHarness()
+            try select("Built browser automation", page: 0, in: harness)
+            try press("d", keyCode: 2, in: harness)
+            #expect(harness.session.marks.map(\.kind) == [.delete])
+
+            harness.session.endEditing()
+            try select("Worked at CERN", page: 1, in: harness)
+            try press("K", keyCode: 40, modifiers: .shift, in: harness)
+            #expect(harness.session.marks.map(\.kind) == [.delete, .keep])
+        }
+
+        @Test func aLetterThatIsNoCommandOnASelectionMakesNoMark() throws {
+            let harness = try makeHarness()
+            try select("Built browser automation", page: 0, in: harness)
+            try press("q", keyCode: 12, in: harness)
+            #expect(harness.session.marks.isEmpty)
         }
 
         @Test func wordsTypedBeforeTheReplacementsFieldHasTheKeyboardAreTheReplacement() throws {

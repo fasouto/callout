@@ -17,7 +17,7 @@ private struct Step {
         case click(after: String)
         case press(letter: String, keyCode: UInt16, modifiers: NSEvent.ModifierFlags)
         case typeInField(String)
-        case typeOnSelection(String)
+        case typeAtCaret(String)
         case finishWriting
         case pointAtSendFeedback
     }
@@ -48,7 +48,7 @@ private let storyboard: [Step] = [
     Step(.rest, hold: 1.3),
 
     Step(.drag("leverage"), hold: 0.7),
-    Step(.press(letter: "r", keyCode: 15, modifiers: .option), caption: Caption(keys: "⌥R", label: "Replace"), hold: 0.5),
+    Step(.press(letter: "r", keyCode: 15, modifiers: []), caption: Caption(keys: "R", label: "Replace"), hold: 0.5),
     Step(.typeInField("use"), hold: 0.6),
     Step(.finishWriting, hold: 0.8),
 
@@ -56,14 +56,15 @@ private let storyboard: [Step] = [
     Step(.clickBar(.delete), hold: 1.0),
 
     Step(.drag("token bucket"), hold: 0.7),
-    Step(.typeOnSelection("Why not a sliding window?"), caption: Caption(keys: "Type", label: "Comment"), hold: 0.6),
+    Step(.press(letter: "c", keyCode: 8, modifiers: []), caption: Caption(keys: "C", label: "Comment"), hold: 0.5),
+    Step(.typeInField("Why not a sliding window?"), hold: 0.6),
     Step(.finishWriting, hold: 0.8),
 
     Step(.drag("Return 429 Too Many Requests with a Retry-After header"), hold: 0.7),
-    Step(.press(letter: "k", keyCode: 40, modifiers: .option), caption: Caption(keys: "⌥K", label: "Keep"), hold: 1.0),
+    Step(.press(letter: "k", keyCode: 40, modifiers: []), caption: Caption(keys: "K", label: "Keep"), hold: 1.0),
 
     Step(.click(after: "Websockets"), hold: 0.5),
-    Step(.typeOnSelection(" and server-sent events"), caption: Caption(keys: "Type", label: "Add words"), hold: 0.6),
+    Step(.typeAtCaret(" and server-sent events"), caption: Caption(keys: "Type", label: "Add words"), hold: 0.6),
     Step(.finishWriting, hold: 0.4),
     Step(.click(after: "for now."), hold: 0.6),
 
@@ -173,7 +174,7 @@ extension OnTheMainThread {
                         await settle(window)
                         try recorder.frame(of: window, seconds: step.perCharacter)
                     }
-                case .typeOnSelection(let text):
+                case .typeAtCaret(let text):
                     recorder.pointer?.visible = false
                     var rest = Substring(text)
                     try Self.keyDown(String(rest.removeFirst()), keyCode: 0, modifiers: [], window: window, textView: textView)

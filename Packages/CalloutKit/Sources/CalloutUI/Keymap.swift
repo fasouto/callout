@@ -1,9 +1,11 @@
 import CalloutCore
 import AppKit
 
-/// What the keys do in a review. Text typed at the caret adds words and on a
-/// selection comments, so the marks answer to Option and a letter, at the caret
-/// too. With vim keys on, the letters alone are commands too, as they are in vim.
+/// What the keys do in a review. On a selection the plain letters are the
+/// marks, with or without vim keys. At the caret they add words, so a mark
+/// there answers to Option and a letter. Option and a letter works on a
+/// selection too. With vim keys on, the plain letters are commands at the
+/// caret too, as they are in vim.
 @MainActor
 enum Keymap {
     private static let vimKey = "vimNavigation"
@@ -22,13 +24,13 @@ enum Keymap {
         case overall
     }
 
-    /// The command a key press asks for, if any: Option and a letter, or with
-    /// vim keys on the plain letter. Then a lowercase k is a movement, so Keep
-    /// answers to Shift-K.
-    static func command(for characters: String, modifiers: NSEvent.ModifierFlags, vim: Bool = usesVimKeys) -> Command? {
+    /// The command a key press asks for, if any: Option and a letter, or the
+    /// plain letter on a selection or with vim keys on. With vim keys a
+    /// lowercase k is a movement, so Keep answers to Shift-K.
+    static func command(for characters: String, modifiers: NSEvent.ModifierFlags, vim: Bool = usesVimKeys, hasSelection: Bool) -> Command? {
         guard characters.count == 1 else { return nil }
         let plain = modifiers.isEmpty || modifiers == .shift
-        guard modifiers == .option || vim && plain else { return nil }
+        guard modifiers == .option || plain && (vim || hasSelection) else { return nil }
         if vim, plain, characters == "k" { return nil }
         switch characters.lowercased() {
         case "s": return .snippets
@@ -43,9 +45,7 @@ enum Keymap {
         case field
         /// Words added to the document: at the caret, or in vim's insert mode.
         case words
-        /// A new comment: on the selection.
-        case comment
-        /// Nowhere: the letters are movements and commands (vim's normal and visual modes).
+        /// Nowhere: the letters are commands, and with vim keys movements too.
         case nowhere
     }
 
@@ -53,12 +53,7 @@ enum Keymap {
     nonisolated static func typing(fieldOnItsWay: Bool, vim: Bool, hasSelection: Bool, inserting: Bool) -> Typing {
         if fieldOnItsWay { return .field }
         if vim { return inserting && !hasSelection ? .words : .nowhere }
-        return hasSelection ? .comment : .words
-    }
-
-    /// A command's key as shown to the user: the letter, after ⌥ unless vim keys are on.
-    nonisolated static func label(_ letter: String, vim: Bool) -> String {
-        vim ? letter : "⌥" + letter
+        return hasSelection ? .nowhere : .words
     }
 
     enum FieldInput: Equatable {

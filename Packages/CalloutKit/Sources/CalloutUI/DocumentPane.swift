@@ -115,7 +115,6 @@ struct DocumentPane: NSViewRepresentable {
             textView.onVisualModeChange = { [weak self] isOn in self?.session.isSelectingByKeyboard = isOn }
             textView.onInsertModeChange = { [weak self] isOn in self?.session.isInserting = isOn }
             textView.onAddWords = { [weak self] text in self?.type(text) }
-            textView.onComment = { [weak self] text in self?.comment(typing: text) }
             textView.isHandingKeysToField = { [weak self] in self?.session.isHandingKeyboardToField ?? false }
             textView.onFieldKey = { [weak self] key in self?.session.pressBeforeFieldHasKeyboard(key) }
             textView.onDeleteCharacter = { [weak self] forward in self?.deleteCharacter(forward: forward) }
@@ -432,11 +431,6 @@ struct DocumentPane: NSViewRepresentable {
                 return
             }
             redraw(caret: caret)
-        }
-
-        private func comment(typing text: String) {
-            toolbar.hide()
-            session.comment(typing: text, anchor: commentAnchor())
         }
 
         private func commentAnchor() -> CalloutCore.Anchor? {

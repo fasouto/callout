@@ -4,15 +4,13 @@ import AppKit
 /// The document view. It behaves like an editable text view, with a caret and
 /// keyboard selection, but never changes its text itself. What is typed is
 /// handed on, to become marks: typing at the caret adds words and Backspace
-/// strikes text out; typing on a selection comments; ⌥C at the caret pins a
-/// comment there.
+/// strikes text out; on a selection the letters are the mark commands; ⌥C at
+/// the caret pins a comment there.
 final class AnnotationTextView: NSTextView {
     var onCommand: ((Keymap.Command) -> Void)?
     /// Overrides the setting for this view. Nil follows Settings.
     var usesVimKeys: Bool?
     var onAddWords: ((String) -> Void)?
-    /// Text that starts a comment on the selection.
-    var onComment: ((String) -> Void)?
     /// Backspace or forward delete at the caret, with nothing selected.
     var onDeleteCharacter: ((_ forward: Bool) -> Void)?
     /// Backspace with text selected.
@@ -106,7 +104,7 @@ final class AnnotationTextView: NSTextView {
         // ⌥ and a letter is a command at the caret too, so a comment can be pinned
         // there. Only where vim's insert mode adds words does it type: macOS makes
         // accents and symbols with it.
-        if hasSelection || !isInserting, let command = Keymap.command(for: characters, modifiers: modifiers, vim: vimKeys) {
+        if hasSelection || !isInserting, let command = Keymap.command(for: characters, modifiers: modifiers, vim: vimKeys, hasSelection: hasSelection) {
             onCommand?(command)
             visualAnchor = nil
             return
@@ -147,7 +145,6 @@ final class AnnotationTextView: NSTextView {
         switch typing {
         case .field: onFieldKey?(.text(text))
         case .words: onAddWords?(text)
-        case .comment: onComment?(text)
         case .nowhere: break
         }
     }

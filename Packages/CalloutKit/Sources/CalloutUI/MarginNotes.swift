@@ -228,7 +228,7 @@ private struct MarginGuide: View {
         if pdf { return "Select words, then press a key:" }
         return Keymap.usesVimKeys
             ? "Press v and move to select, then press a key. Press i to add words, or c to comment at the caret."
-            : "To add words, click where they go and type. To comment on words, select them and type. ⌥C with nothing selected pins a comment to the caret. To mark selected words another way, press:"
+            : "To add words, click where they go and type. ⌥C with nothing selected pins a comment to the caret. To mark words, select them, then press a key:"
     }
 
     var body: some View {
@@ -254,7 +254,7 @@ private struct MarginGuide: View {
                     }
                 }
                 GridRow {
-                    KeyCap(Keymap.label("S", vim: Keymap.usesVimKeys))
+                    KeyCap("S")
                     HStack(spacing: 7) {
                         Image(systemName: "text.badge.plus")
                             .font(.system(size: 10.5, weight: .bold))

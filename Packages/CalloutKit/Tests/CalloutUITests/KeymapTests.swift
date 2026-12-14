@@ -11,17 +11,17 @@ extension OnTheMainThread {
         @Test func everyMarkHasItsOwnKey() {
             let keys = MarkKind.offered.map(\.key) + ["S", "O"]
             #expect(Set(keys).count == keys.count)
-            #expect(Keymap.command(for: "d", modifiers: .option, vim: false) == .mark(.delete))
-            #expect(Keymap.command(for: "m", modifiers: .option, vim: false) == .mark(.summarize))
-            #expect(Keymap.command(for: "k", modifiers: .option, vim: false) == .mark(.keep))
-            #expect(Keymap.command(for: "s", modifiers: .option, vim: false) == .snippets)
-            #expect(Keymap.command(for: "o", modifiers: .option, vim: false) == .overall)
-            #expect(Keymap.command(for: "q", modifiers: .option, vim: false) == nil)
-            #expect(Keymap.command(for: "", modifiers: .option, vim: false) == nil)
-            #expect(Keymap.command(for: "d", modifiers: [], vim: false) == nil)
-            #expect(Keymap.command(for: "D", modifiers: .shift, vim: false) == nil)
-            #expect(Keymap.command(for: "d", modifiers: .command, vim: false) == nil)
-            #expect(MarkKind.delete.keyLabel(vim: false) == "⌥D")
+            #expect(Keymap.command(for: "d", modifiers: .option, vim: false, hasSelection: false) == .mark(.delete))
+            #expect(Keymap.command(for: "m", modifiers: .option, vim: false, hasSelection: false) == .mark(.summarize))
+            #expect(Keymap.command(for: "k", modifiers: .option, vim: false, hasSelection: false) == .mark(.keep))
+            #expect(Keymap.command(for: "s", modifiers: .option, vim: false, hasSelection: false) == .snippets)
+            #expect(Keymap.command(for: "o", modifiers: .option, vim: false, hasSelection: false) == .overall)
+            #expect(Keymap.command(for: "q", modifiers: .option, vim: false, hasSelection: false) == nil)
+            #expect(Keymap.command(for: "", modifiers: .option, vim: false, hasSelection: false) == nil)
+            #expect(Keymap.command(for: "d", modifiers: [], vim: false, hasSelection: false) == nil)
+            #expect(Keymap.command(for: "D", modifiers: .shift, vim: false, hasSelection: false) == nil)
+            #expect(Keymap.command(for: "d", modifiers: .command, vim: false, hasSelection: true) == nil)
+            #expect(MarkKind.delete.keyLabel(vim: false) == "D")
         }
 
         @Test func everyMarkShowsItsKeyInsideItsName() throws {
@@ -38,12 +38,33 @@ extension OnTheMainThread {
 
         @Test func expandIsNoLongerACommand() {
             for vim in [false, true] {
-                #expect(Keymap.command(for: "x", modifiers: .option, vim: vim) == nil)
-                #expect(Keymap.command(for: "X", modifiers: .option, vim: vim) == nil)
-                #expect(Keymap.command(for: "m", modifiers: .option, vim: vim) == .mark(.summarize))
+                #expect(Keymap.command(for: "x", modifiers: .option, vim: vim, hasSelection: false) == nil)
+                #expect(Keymap.command(for: "X", modifiers: .option, vim: vim, hasSelection: false) == nil)
+                #expect(Keymap.command(for: "m", modifiers: .option, vim: vim, hasSelection: false) == .mark(.summarize))
             }
-            #expect(Keymap.command(for: "x", modifiers: [], vim: true) == nil)
-            #expect(Keymap.command(for: "i", modifiers: .option, vim: false) == .mark(.insert))
+            #expect(Keymap.command(for: "x", modifiers: [], vim: true, hasSelection: false) == nil)
+            #expect(Keymap.command(for: "i", modifiers: .option, vim: false, hasSelection: false) == .mark(.insert))
+        }
+
+        @Test func onASelectionThePlainLettersAreCommandsWithOrWithoutVimKeys() {
+            for modifiers in [NSEvent.ModifierFlags(), .shift] {
+                #expect(Keymap.command(for: "c", modifiers: modifiers, vim: false, hasSelection: true) == .mark(.comment))
+                #expect(Keymap.command(for: "d", modifiers: modifiers, vim: false, hasSelection: true) == .mark(.delete))
+                #expect(Keymap.command(for: "r", modifiers: modifiers, vim: false, hasSelection: true) == .mark(.replace))
+                #expect(Keymap.command(for: "i", modifiers: modifiers, vim: false, hasSelection: true) == .mark(.insert))
+                #expect(Keymap.command(for: "m", modifiers: modifiers, vim: false, hasSelection: true) == .mark(.summarize))
+                #expect(Keymap.command(for: "s", modifiers: modifiers, vim: false, hasSelection: true) == .snippets)
+                #expect(Keymap.command(for: "o", modifiers: modifiers, vim: false, hasSelection: true) == .overall)
+                #expect(Keymap.command(for: "q", modifiers: modifiers, vim: false, hasSelection: true) == nil)
+            }
+            // Without vim keys a k is no movement, so both cases keep.
+            #expect(Keymap.command(for: "k", modifiers: [], vim: false, hasSelection: true) == .mark(.keep))
+            #expect(Keymap.command(for: "K", modifiers: .shift, vim: false, hasSelection: true) == .mark(.keep))
+            #expect(Keymap.command(for: "d", modifiers: .option, vim: false, hasSelection: true) == .mark(.delete))
+            #expect(Keymap.command(for: "d", modifiers: .command, vim: false, hasSelection: true) == nil)
+            // At the caret the letters add words.
+            #expect(Keymap.command(for: "c", modifiers: [], vim: false, hasSelection: false) == nil)
+            #expect(Keymap.command(for: "c", modifiers: .option, vim: false, hasSelection: false) == .mark(.comment))
         }
 
         @Test func theBarOffersTheKindsAReviewCanMake() {
@@ -53,14 +74,14 @@ extension OnTheMainThread {
         }
 
         @Test func withVimKeysAPlainKMovesAndShiftKKeeps() {
-            #expect(Keymap.command(for: "k", modifiers: [], vim: true) == nil)
-            #expect(Keymap.command(for: "K", modifiers: [], vim: true) == .mark(.keep))
-            #expect(Keymap.command(for: "d", modifiers: [], vim: true) == .mark(.delete))
+            #expect(Keymap.command(for: "k", modifiers: [], vim: true, hasSelection: false) == nil)
+            #expect(Keymap.command(for: "K", modifiers: [], vim: true, hasSelection: false) == .mark(.keep))
+            #expect(Keymap.command(for: "d", modifiers: [], vim: true, hasSelection: false) == .mark(.delete))
             #expect(MarkKind.keep.keyLabel(vim: true) == "⇧K")
-            #expect(MarkKind.keep.keyLabel(vim: false) == "⌥K")
+            #expect(MarkKind.keep.keyLabel(vim: false) == "K")
             #expect(MarkKind.delete.keyLabel(vim: true) == "D")
             // ⌥ and the letter work with vim keys too.
-            #expect(Keymap.command(for: "k", modifiers: .option, vim: true) == .mark(.keep))
+            #expect(Keymap.command(for: "k", modifiers: .option, vim: true, hasSelection: false) == .mark(.keep))
         }
 
         @Test func typingGoesWhereTheMomentSays() {
@@ -73,7 +94,7 @@ extension OnTheMainThread {
             }
             let rows: [(vim: Bool, selection: Bool, inserting: Bool, typing: Keymap.Typing)] = [
                 (false, false, false, .words),
-                (false, true, false, .comment),
+                (false, true, false, .nowhere),
                 (true, false, false, .nowhere),
                 (true, false, true, .words),
                 (true, true, false, .nowhere),
@@ -86,10 +107,10 @@ extension OnTheMainThread {
         }
 
         @Test func optionAndABoundLetterIsACommandButAnUnboundOneIsText() {
-            #expect(Keymap.command(for: "c", modifiers: .option, vim: false) == .mark(.comment))
-            #expect(Keymap.command(for: "s", modifiers: .option, vim: false) == .snippets)
+            #expect(Keymap.command(for: "c", modifiers: .option, vim: false, hasSelection: false) == .mark(.comment))
+            #expect(Keymap.command(for: "s", modifiers: .option, vim: false, hasSelection: false) == .snippets)
             for letter in ["e", "u", "n", "a"] {
-                #expect(Keymap.command(for: letter, modifiers: .option, vim: false) == nil)
+                #expect(Keymap.command(for: letter, modifiers: .option, vim: false, hasSelection: false) == nil)
             }
         }
 
@@ -289,11 +310,10 @@ extension OnTheMainThread {
             harness.textView.setSelectedRange(NSRange(location: 8, length: 8))
             try type("k", in: harness, flags: .option)
             #expect(harness.session.marks.map(\.kind) == [.keep])
-            // On a selection a plain letter starts a comment: it does not type over it.
+            // On a selection a letter that is no command does nothing: it does not type over it.
             harness.textView.setSelectedRange(NSRange(location: 19, length: 4))
             try type("u", in: harness)
-            #expect(harness.session.marks.map(\.kind) == [.keep, .comment])
-            harness.session.endEditing()
+            #expect(harness.session.marks.map(\.kind) == [.keep])
             // At the caret it adds words, and nothing moves.
             harness.textView.setSelectedRange(NSRange(location: 3, length: 0))
             try type("whj", in: harness)
@@ -301,7 +321,54 @@ extension OnTheMainThread {
             #expect(added.kind == .insert)
             #expect(added.text == "whj")
             #expect(added.anchor.span == TextSpan(3, 3))
-            #expect(harness.session.marks.count == 3)
+            #expect(harness.session.marks.count == 2)
+        }
+
+        @Test func withoutVimKeysAPlainCOnASelectionStartsAnEmptyComment() throws {
+            for letter in ["c", "C"] {
+                let harness = try makeHarness(vim: false)
+                harness.textView.setSelectedRange(NSRange(location: 8, length: 8))
+                try type(letter, in: harness)
+                let comment = try #require(harness.session.marks.first)
+                #expect(harness.session.marks.count == 1)
+                #expect(comment.kind == .comment)
+                #expect(comment.anchor.span == TextSpan(8, 16))
+                #expect(comment.note?.isEmpty ?? true, "no \(letter) in the note")
+                #expect(harness.session.editing == EditTarget(markID: comment.id, field: .note))
+                #expect(harness.textView.string == harness.session.document.text)
+            }
+        }
+
+        @Test func withoutVimKeysPlainLettersOnASelectionStrikeAndKeep() throws {
+            let harness = try makeHarness(vim: false)
+            harness.textView.setSelectedRange(NSRange(location: 8, length: 8))
+            try type("d", in: harness)
+            #expect(harness.session.marks.map(\.kind) == [.delete])
+            harness.session.endEditing()
+
+            harness.textView.setSelectedRange(NSRange(location: 19, length: 4))
+            try type("k", in: harness)
+            #expect(harness.session.marks.map(\.kind) == [.delete, .keep])
+            harness.session.endEditing()
+
+            harness.textView.setSelectedRange(NSRange(location: 24, length: 6))
+            try type("K", in: harness)
+            #expect(harness.session.marks.map(\.kind) == [.delete, .keep, .keep])
+        }
+
+        @Test func withoutVimKeysALetterThatIsNoCommandOnASelectionDoesNothing() throws {
+            let harness = try makeHarness(vim: false)
+            harness.textView.setSelectedRange(NSRange(location: 8, length: 8))
+            try type("q", in: harness)
+            #expect(harness.session.marks.isEmpty)
+            #expect(harness.textView.selectedRange() == NSRange(location: 8, length: 8))
+        }
+
+        @Test func withoutVimKeysOptionLettersStillMarkASelection() throws {
+            let harness = try makeHarness(vim: false)
+            harness.textView.setSelectedRange(NSRange(location: 8, length: 8))
+            try type("d", in: harness, flags: .option)
+            #expect(harness.session.marks.map(\.kind) == [.delete])
         }
 
         @Test func withoutVimKeysTypingAtTheCaretAddsWordsWithNothingToPressFirst() throws {

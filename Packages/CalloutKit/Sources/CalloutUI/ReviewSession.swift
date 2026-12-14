@@ -347,10 +347,10 @@ final class ReviewSession {
     }
 
     @discardableResult
-    func addMarkToWrite(_ kind: MarkKind, anchor: Anchor?, note: String? = nil) -> Mark? {
+    func addMarkToWrite(_ kind: MarkKind, anchor: Anchor?) -> Mark? {
         let before = Snapshot(marks: marks, selection: selectedMarkID)
         let text: String? = kind == .replace || kind == .insert ? "" : nil
-        guard let mark = place(kind, anchor: anchor, text: text, note: note, undoName: nil) else {
+        guard let mark = place(kind, anchor: anchor, text: text, note: nil, undoName: nil) else {
             return nil
         }
         unwritten = (mark.id, before)
@@ -376,14 +376,6 @@ final class ReviewSession {
         marksChanged()
         announce(mark.spokenDescription)
         return mark
-    }
-
-    /// Text typed starts a comment, and the keyboard goes to the comment's field.
-    @discardableResult
-    func comment(typing text: String, anchor: Anchor?) -> Mark? {
-        // A space is not the start of anything.
-        guard text.nilIfBlank != nil else { return nil }
-        return addMarkToWrite(.comment, anchor: anchor, note: text)
     }
 
     /// Comments on text with a reusable comment.
@@ -664,7 +656,7 @@ extension MarkKind {
 
     /// The key as shown to the user. With vim keys on, a plain K moves up, so Keep needs Shift.
     func keyLabel(vim: Bool) -> String {
-        self == .keep && vim ? "⇧K" : Keymap.label(key, vim: vim)
+        self == .keep && vim ? "⇧K" : key
     }
 
     /// The symbol beside the mark's key in the margin's key guide.

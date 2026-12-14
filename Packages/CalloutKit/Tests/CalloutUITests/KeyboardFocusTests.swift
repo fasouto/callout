@@ -200,15 +200,19 @@ extension OnTheMainThread {
             #expect(harness.window.firstResponder is AnnotationTextView)
         }
 
-        /// Typing on a selection writes a comment on it, keys pressed before the
-        /// comment's field has the keyboard included. Nothing goes into the document.
-        @Test func typingOnASelectionWritesAComment() async throws {
+        /// C on a selection starts a comment on it, and the keys pressed before the
+        /// comment's field has the keyboard are its words. Nothing goes into the document.
+        @Test func cOnASelectionWritesAComment() async throws {
             let harness = await makeHarness()
             let session = harness.session
             let textView = try #require(harness.window.firstResponder as? AnnotationTextView)
             textView.setSelectedRange((textView.string as NSString).range(of: "very robust"))
 
-            // Faster than the field can take the keyboard, and with an i, which used to insert.
+            try press("c", on: textView)
+            #expect(session.marks.map(\.kind) == [.comment])
+            #expect(session.marks.first?.note?.isEmpty ?? true)
+
+            // Faster than the field can take the keyboard.
             for key in "this " {
                 let event = try #require(NSEvent.keyEvent(
                     with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: harness.window.windowNumber,
@@ -240,17 +244,10 @@ extension OnTheMainThread {
             let textView = try #require(harness.window.firstResponder as? AnnotationTextView)
             textView.setSelectedRange((textView.string as NSString).range(of: "very robust"))
 
-            for (index, key) in "too vague".enumerated() {
-                let event = try #require(NSEvent.keyEvent(
-                    with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: harness.window.windowNumber,
-                    context: nil, characters: String(key), charactersIgnoringModifiers: String(key), isARepeat: false, keyCode: 0
-                ))
-                textView.keyDown(with: event)
-                if index == 0 {
-                    spin(harness.window)
-                    #expect(harness.window.firstResponder === textView, "the field has not taken the keyboard yet")
-                }
-            }
+            try press("c", on: textView)
+            spin(harness.window)
+            #expect(harness.window.firstResponder === textView, "the field has not taken the keyboard yet")
+            try press("too vague", on: textView)
             #expect(session.marks.map(\.kind) == [.comment])
             #expect(session.marks.first?.note == "too vague")
             #expect(try session.editedText() == "We will leverage a very robust approach here.")
@@ -288,9 +285,9 @@ extension OnTheMainThread {
             let textView = try #require(harness.window.firstResponder as? AnnotationTextView)
 
             textView.setSelectedRange((textView.string as NSString).range(of: "very robust"))
-            try press("o", on: textView)
+            try press("c", on: textView)
             spin(harness.window)
-            try press("k", on: textView)
+            try press("ok", on: textView)
             try press("\r", keyCode: KeyCode.return, on: textView)
             await settle(harness)
             #expect(session.editing == nil)
@@ -627,15 +624,26 @@ extension OnTheMainThread {
             #expect(session.marks.map(\.text) == [" gladly"])
         }
 
-        /// Selecting words turns typing into a comment on them; a caret adds words again.
-        @Test func typingOnASelectionCommentsAndAtTheCaretAddsWords() async throws {
+        /// On a selection the letters are commands and type nothing; at a caret they add words.
+        @Test func lettersOnASelectionAreCommandsAndAtTheCaretAddWords() async throws {
             let harness = await makeHarness()
             let session = harness.session
             let textView = try document(harness)
             textView.setSelectedRange((textView.string as NSString).range(of: "approach"))
-            try press("v", on: textView)
+            try press("q", on: textView)
+            #expect(session.marks.isEmpty)
+            try press("c", on: textView)
+            try press("hm", on: textView)
             #expect(session.marks.map(\.kind) == [.comment])
             #expect(session.marks.first?.anchor.quote == "approach")
+            #expect(session.marks.first?.note == "hm")
+            session.endEditing()
+            await settle(harness)
+
+            caret(after: "here", in: textView)
+            try press(" now", on: textView)
+            #expect(session.marks.map(\.kind) == [.comment, .insert])
+            #expect(session.marks.last?.text == " now")
         }
     }
 }

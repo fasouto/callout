@@ -78,21 +78,23 @@ To work on it in Xcode, run `xcodegen generate && open Callout.xcodeproj`, selec
 
 The document is a page, and your notes go in its margin, beside the lines they refer to. Callout sets quotes and dashes as in print, but the text that goes back is exactly what was written.
 
-**Just type.** With the caret in the text and nothing selected, typing adds words there, and `⌫` strikes out what is before the caret. Your words show in blue and what you struck shows in red. The document itself never changes. Every edit is a mark, so you can undo it, and Claude gets each one as a separate correction. Typing is for words. It doesn't restructure lists or tables. To leave a note on a spot without adding words, press `⌥C` there. A small yellow pin marks the spot, and the note goes in the margin. You don't press a key before you type. `⌥I` only puts the caret after a selection. (With vim keys on, `i` starts adding words, as in vim, and `c` pins a comment at the caret.)
+**Just type.** With the caret in the text and nothing selected, typing adds words there, and `⌫` strikes out what is before the caret. Your words show in blue and what you struck shows in red. The document itself never changes. Every edit is a mark, so you can undo it, and Claude gets each one as a separate correction. Typing is for words. It doesn't restructure lists or tables. To leave a note on a spot without adding words, press `⌥C` there. A small yellow pin marks the spot, and the note goes in the margin. You don't press a key before you type. `I` only puts the caret after a selection. (With vim keys on, `i` starts adding words, as in vim, and `c` pins a comment at the caret.)
 
 Callout sets tables in columns. Long column names wrap above their figures, and numbers line up on the right. A table wider than the window is set smaller to fit. When the cells are long sentences, Callout shows each row cell by cell, each cell after the name of its column. You can mark every cell either way.
 
-**Or select, then type to comment on it.** For the other marks, press ⌥ and a key, or use the bar that appears above the selection:
+**Or select, then press a key.** With words selected, the letters are the marks, so typing does not add words. Press a key, or use the bar that appears above the selection. The same keys with `⌥` work too (`⌥D`, `⌥C`…):
 
 | Key | Mark |
 |---|---|
-| `⌥D` or `⌫` | Strike it out |
-| `⌥R` | Replace it with what you type next |
-| `⌥I` | Put the caret after the selection, ready to add words |
-| typing, or `⌥C` | Comment on it. With nothing selected, `⌥C` pins a comment to the caret |
-| `⌥M` | Summarize, to ask for it shorter |
-| `⌥K` | Keep it as it is |
-| `⌥S` | Comment with one of your saved comments |
+| `D` or `⌫` | Strike it out |
+| `R` | Replace it with what you type next |
+| `I` | Put the caret after the selection, ready to add words |
+| `C` | Comment on it, then type the comment |
+| `M` | Summarize, to ask for it shorter |
+| `K` | Keep it as it is |
+| `S` | Comment with one of your saved comments |
+
+With nothing selected the letters add words, so there `⌥C` pins a comment to the caret and `⌥S` picks a saved comment.
 
 Comments and strikes open a note in the margin with the keyboard already in it. Write the comment there, or the reason for a strike, which can stay empty. `↩` finishes the note and takes you back to the document. `⌫` strikes without stopping for a reason.
 
@@ -110,9 +112,9 @@ Comments and strikes open a note in the margin with the keyboard already in it. 
 
 A PDF has no caret to type at. Select text and use the keys, and write replacements and additions in the margin, as a copy editor marks a proof. The page shows where each one goes. A replacement is struck out in blue, and an addition has a caret. Select a note and a line links it to its mark. `scripts/run.sh docs/sample-cv.pdf` opens a sample to try.
 
-**Vim keys.** Turn on *Move with vim keys* in Settings to move through the document from the keyboard. `h` `j` `k` `l`, `w` `b` `e`, `0` `$`, `{` `}`, `gg` and `G` move the caret. `v` starts a selection and `V` takes the line. `i` and `a` start adding words, and `Esc` stops. `n` and `N` go to the next and previous mark. `u` undoes and `⌃R` redoes. With vim keys on, letters only type in insert mode. On a selection, the plain letters are the marks, as in vim (`d`, `r`, `c`…). At the caret, `c` pins a comment. Keep moves to `⇧K`, because a plain `k` moves up. `o` opens the overall comment, and `Esc` never cancels the review. In a PDF, `j` and `k` scroll, and you still select text with the mouse.
+**Vim keys.** Turn on *Move with vim keys* in Settings to move through the document from the keyboard. `h` `j` `k` `l`, `w` `b` `e`, `0` `$`, `{` `}`, `gg` and `G` move the caret. `v` starts a selection and `V` takes the line. `i` and `a` start adding words, and `Esc` stops. `n` and `N` go to the next and previous mark. `u` undoes and `⌃R` redoes. With vim keys on, letters only type in insert mode. At the caret, the plain letters are commands too, and `c` pins a comment. Keep moves to `⇧K`, because a plain `k` moves up. `o` opens the overall comment, and `Esc` never cancels the review. In a PDF, `j` and `k` scroll, and you still select text with the mouse.
 
-**Saved comments.** Some comments you write again and again, such as "Do it.", "Why? Explain the reason." or "Too complex, simplify." Press `⌥S` to pick one, on a selection or at the caret. Type to filter, or press its number. The ones for what you are reviewing (plans, documents, GitLab, blog) come first. Edit them in Settings.
+**Saved comments.** Some comments you write again and again, such as "Do it.", "Why? Explain the reason." or "Too complex, simplify." Press `S` on a selection, or `⌥S` at the caret, to pick one. Type to filter, or press its number. The ones for what you are reviewing (plans, documents, GitLab, blog) come first. Edit them in Settings.
 
 **History.** Callout keeps every finished review: what you reviewed, each mark, and what went back. *History…* in the menu-bar menu shows them as a shelf of the pages you marked. You can search them by title, text, feedback and overall comment, and select one to see what went back. It all stays on this Mac, in `~/Library/Application Support/Callout/callout.sqlite`.
 

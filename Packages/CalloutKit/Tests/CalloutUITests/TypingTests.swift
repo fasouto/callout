@@ -202,19 +202,23 @@ extension OnTheMainThread {
             #expect(try harness.session.editedText().hasPrefix("We will leverage a very robust approach here.\nOne more line.\n"))
         }
 
-        @Test func withASelectionTypingCommentsAndOptionLettersMark() throws {
+        @Test func withASelectionLettersAreCommandsNotTyping() throws {
             let harness = try makeHarness()
             harness.textView.setSelectedRange(harness.text.range(of: "very robust "))
-            // Typing does not replace the selection: it comments on it.
+            // A letter that is no command does nothing: it neither comments nor replaces.
             try key(0, "a", in: harness)
-            #expect(harness.session.marks.map(\.kind) == [.comment])
-            #expect(harness.session.marks.first?.note == "a")
+            #expect(harness.session.marks.isEmpty)
             #expect(harness.textView.string == harness.session.document.text)
-            harness.session.endEditing()
 
             harness.textView.setSelectedRange(harness.text.range(of: "approach"))
             try key(2, "d", flags: .option, in: harness)
-            #expect(harness.session.marks.map(\.kind) == [.comment, .delete])
+            #expect(harness.session.marks.map(\.kind) == [.delete])
+            harness.session.endEditing()
+
+            harness.textView.setSelectedRange(harness.text.range(of: "very robust "))
+            try key(8, "c", in: harness)
+            #expect(harness.session.marks.map(\.kind) == [.delete, .comment])
+            #expect(harness.session.marks.last?.note?.isEmpty ?? true)
         }
 
         @Test func theMarginFieldShowsWhatWasTypedInTheDocument() throws {
