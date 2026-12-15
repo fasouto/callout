@@ -59,15 +59,34 @@ export function baseName(path: string): string {
   return path.slice(path.lastIndexOf('/') + 1)
 }
 
-export function parseRepliesBack(args: string): number | undefined {
+export type CalloutArgs = { kind: 'reply'; back: number } | { kind: 'file'; path: string }
+
+export function parseCalloutArgs(args: string, cwd: string, home: string | undefined): CalloutArgs | undefined {
   const text = args.trim()
-  if (text === '') return 1
-  if (!/^[0-9]+$/.test(text)) return undefined
-  const back = Number(text)
-  return back >= 1 ? back : undefined
+  if (text === '') return { kind: 'reply', back: 1 }
+  if (/^[0-9]+$/.test(text)) {
+    const back = Number(text)
+    return back >= 1 ? { kind: 'reply', back } : undefined
+  }
+  // The prompt box's file completion writes `@path`, or `@"path"` when the path has a space.
+  const bare = text.startsWith('@') ? text.slice(1) : text
+  const unquoted = /^(['"])(.*)\1$/.exec(bare)?.[2] ?? bare
+  if (unquoted === '') return undefined
+  const full = unquoted.startsWith('~/') && home !== undefined ? `${home}/${unquoted.slice(2)}` : unquoted
+  return { kind: 'file', path: cleanPath(full.startsWith('/') ? full : `${cwd}/${full}`) }
 }
 
-export const USAGE = 'Usage: /callout [replies back]. The number says which reply to review: 2 is the one before the last, 3 the one before that; nothing reviews the last reply.'
+function cleanPath(path: string): string {
+  const parts: string[] = []
+  for (const part of path.split('/')) {
+    if (part === '..') parts.pop()
+    else if (part !== '' && part !== '.') parts.push(part)
+  }
+  return `/${parts.join('/')}`
+}
+
+export const USAGE =
+  'Usage: /callout [replies back | file]. The number says which reply to review: 2 is the one before the last, 3 the one before that; nothing reviews the last reply. A file path, relative to the session\'s folder, opens that file instead.'
 
 // `$.process.run` ends at ten minutes and a `$.process.spawn` child dies with a
 // module reload, and a review can outlast both, so the tool runs detached.

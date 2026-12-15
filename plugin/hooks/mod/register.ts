@@ -19,7 +19,7 @@ import {
   openingText,
   outcomeOf,
   overflowFile,
-  parseRepliesBack,
+  parseCalloutArgs,
   removeArgv,
   replySubject,
   reviewIdIn,
@@ -68,8 +68,8 @@ export const register: Register = on => {
     shim = `${$.plugin.root}/bin/callout`
     await $.command.register({
       name: COMMAND,
-      description: "Open Claude's last reply in Callout to mark it up, or with a number an earlier one.",
-      argumentHint: '[replies back]',
+      description: "Open Claude's last reply in Callout to mark it up, with a number an earlier one, or with a file path that file.",
+      argumentHint: '[replies back | file]',
     })
     toolName = (await $.tool.register(TOOL)).tool
     // Not awaited here: delivering submits a prompt, which waits for the session this hook is starting.
@@ -83,12 +83,16 @@ export const register: Register = on => {
   })
 
   on('command.run', { command: COMMAND }, async ($, e) => {
-    const back = parseRepliesBack(e.args)
-    if (back === undefined) return { text: USAGE }
+    const parsed = parseCalloutArgs(e.args, await $.session.cwd(), await $.env.get('HOME'))
+    if (parsed === undefined) return { text: USAGE }
+    if (parsed.kind === 'file') {
+      const opened = await openDocument($, parsed.path)
+      return { text: opened.ok ? openingText(opened.review) : opened.message }
+    }
     const session = await $.session.id()
-    const opened = await open($, { session, kind: 'reply', subject: replySubject(back) }, [
+    const opened = await open($, { session, kind: 'reply', subject: replySubject(parsed.back) }, [
       'last-reply',
-      String(back),
+      String(parsed.back),
       '--session',
       session,
       '--json',
@@ -103,21 +107,26 @@ export const register: Register = on => {
     const path = typeof args.path === 'string' ? args.path : ''
     const title = typeof args.title === 'string' && args.title.trim() !== '' ? args.title.trim() : undefined
     if (!path.startsWith('/')) return { deny: `review_document takes the absolute path of the finished file; ${JSON.stringify(path)} is not one.` }
-    if (!(await $.fs.exists(path))) return { deny: `There is no file at ${path}.` }
-    const session = await $.session.id()
-    const opened = await open($, { session, kind: 'document', subject: title ?? baseName(path), path }, [
-      'review',
-      path,
-      '--session',
-      session,
-      '--json',
-      ...(title === undefined ? [] : ['--title', title]),
-    ])
+    const opened = await openDocument($, path, title)
     return opened.ok ? { result: toolResultText(opened.review) } : { deny: opened.message }
   }).catch(($, e, next) => (next.called ? next(e) : { deny: 'Callout could not start the review.' }))
 }
 
 type Opened = { ok: true; review: PendingReview } | { ok: false; message: string }
+
+async function openDocument($: EngineInterface, path: string, title?: string): Promise<Opened> {
+  if (!(await $.fs.exists(path))) return { ok: false, message: `There is no file at ${path}.` }
+  if ((await $.fs.stat(path)).kind === 'dir') return { ok: false, message: `${path} is a folder. Give a file to open.` }
+  const session = await $.session.id()
+  return open($, { session, kind: 'document', subject: title ?? baseName(path), path }, [
+    'review',
+    path,
+    '--session',
+    session,
+    '--json',
+    ...(title === undefined ? [] : ['--title', title]),
+  ])
+}
 
 async function open($: EngineInterface, review: Omit<PendingReview, 'folder' | 'startedAt'>, toolArgs: readonly string[]): Promise<Opened> {
   const home = await $.env.get('HOME')

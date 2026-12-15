@@ -23,10 +23,13 @@ function world(
   const runs: string[][] = []
   const submits: string[] = []
   const logs: string[] = []
+  const versions = new Map<string, number>()
+  const appended: string[] = []
   const registered: string[] = []
   const tools: string[] = []
   on('session.start', (_: any, e: any) => ({ cwd: e.cwd }))
   on('session.end', (_: any, e: any) => ({ sessionId: e.sessionId }))
+  on('session.cwd', () => ({ value: '/work' }))
   on('session.id', () => ({ value: options.sessionId ?? 's-1' }))
   on('command.register', (_: any, e: any) => {
     registered.push(e.name)
@@ -44,10 +47,25 @@ function world(
   on('fs.exists', (_: any, e: any) => ({ value: e.path === '/bin/sh' || files.has(e.path) || isDir(e.path) }))
   on('fs.read', (_: any, e: any) => (files.has(e.path) ? { value: files.get(e.path) } : { deny: `ENOENT: ${e.path}` }))
   on('fs.write', (_: any, e: any) => {
+    const version = versions.get(e.path) ?? 1
+    if (e.ifVersion !== undefined && e.ifVersion !== version) return { value: { isSet: false, version } }
     files.set(e.path, e.text)
-    return { value: undefined }
+    versions.set(e.path, version + 1)
+    return { value: e.ifVersion === undefined ? undefined : { isSet: true, version: version + 1 } }
   })
-  on('fs.stat', (_: any, e: any) => ({ value: { kind: 'dir', size: 0, mtimeMs: Number(files.get(e.path) ?? 0), isLink: false } }))
+  on('fs.stat', (_: any, e: any) => ({
+    value: {
+      kind: files.has(e.path) ? 'file' : 'dir',
+      size: 0,
+      mtimeMs: Number(files.get(e.path) ?? 0),
+      isLink: false,
+      version: versions.get(e.path) ?? 1,
+    },
+  }))
+  on('session.append', (_: any, e: any) => {
+    appended.push(e.message.content[0].text)
+    return { value: { message: e.message } }
+  })
   on('process.run', (_: any, e: any) => {
     const argv: string[] = [...e.argv]
     runs.push(argv)
@@ -78,7 +96,7 @@ function world(
   })
   on('ui.toast', () => ({ value: undefined }))
   on('ui.status', () => ({ value: undefined }))
-  return { files, runs, submits, logs, registered, tools, clock }
+  return { files, versions, appended, runs, submits, logs, registered, tools, clock }
 }
 
 function launchOf(w: World): { argv: string[]; dir: string } {
@@ -109,11 +127,46 @@ test('/callout 2 launches the tool detached for the right reply and answers at o
   expect(w.submits).toEqual([])
 })
 
-test('/callout with a word answers the usage line and launches nothing', async ($: any, on: any) => {
-  const w = world(on)
+test('/callout with a path opens that file with no model turn', async ($: any, on: any) => {
+  const w = world(on, { files: new Map([['/work/notes/article.md', '# Article']]) })
   await $.session.start(SESSION)
-  const { text } = await $.command.run({ command: 'callout', args: 'two' })
-  expect(text).toContain('Usage: /callout [replies back]')
+  const { text } = await $.command.run({ command: 'callout', args: 'notes/article.md' })
+  expect(text).toBe('article.md is open in Callout. Your feedback comes back here as a message when you send it.')
+  expect(launchOf(w).argv.slice(6)).toEqual(['review', '/work/notes/article.md', '--session', 's-1', '--json'])
+  expect(w.submits).toEqual([])
+})
+
+test('/callout opens a quoted path with a space and a leading ~/ under the home folder', async ($: any, on: any) => {
+  const w = world(on, { files: new Map([['/Users/me/drafts/my post.md', 'Hi']]) })
+  await $.session.start(SESSION)
+  const { text } = await $.command.run({ command: 'callout', args: "'~/drafts/my post.md'" })
+  expect(text).toContain('my post.md is open in Callout')
+  expect(launchOf(w).argv.slice(6, 8)).toEqual(['review', '/Users/me/drafts/my post.md'])
+})
+
+test('/callout opens a path the prompt box completed after an @', async ($: any, on: any) => {
+  const w = world(on, {
+    files: new Map([
+      ['/work/notes/article.md', '# Article'],
+      ['/work/my post.md', 'Hi'],
+    ]),
+  })
+  await $.session.start(SESSION)
+  await $.command.run({ command: 'callout', args: '@notes/article.md' })
+  await $.command.run({ command: 'callout', args: '@"my post.md"' })
+  const opened = w.runs.filter(a => a[3] === 'callout-launch').map(a => a[7])
+  expect(opened).toEqual(['/work/notes/article.md', '/work/my post.md'])
+})
+
+test('/callout answers the usage line, a missing file or a folder and launches nothing', async ($: any, on: any) => {
+  const w = world(on, { files: new Map([['/work/notes/a.md', 'A']]) })
+  await $.session.start(SESSION)
+  const zero = await $.command.run({ command: 'callout', args: '0' })
+  expect(zero.text).toContain('Usage: /callout [replies back | file]')
+  const missing = await $.command.run({ command: 'callout', args: 'missing.md' })
+  expect(missing.text).toBe('There is no file at /work/missing.md.')
+  const folder = await $.command.run({ command: 'callout', args: './notes/../notes' })
+  expect(folder.text).toBe('/work/notes is a folder. Give a file to open.')
   expect(w.runs).toEqual([])
 })
 
