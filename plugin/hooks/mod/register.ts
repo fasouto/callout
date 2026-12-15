@@ -34,8 +34,9 @@ const TOOL = {
   name: 'review_document',
   description: [
     'Opens a finished document in the Callout app, where the user marks it up by hand (strikes out, replaces, inserts, comments) before it goes out.',
-    'Use it right after writing or substantially rewriting a document the user will send to someone else: a CV, a cover letter, a proposal, a blog post, a long email or message. Also when the user asks to review, annotate or mark up a document.',
+    'Use it right after writing or substantially rewriting a document the user will send to someone else: a CV, a cover letter, a proposal, a blog post, a long email or message. Also when the user asks to review, annotate or mark up a document, and when they ask to open or edit any text or Markdown file (an article, notes) in Callout, whoever wrote it.',
     'Not for code, plans, short answers or chat replies.',
+    'When the user edits the text in place, the plugin saves the file itself and leaves a note saying so, so re-read the file before you change it.',
     'Open the PDF when you generated one (it is what the reader will see), otherwise the source file itself (Markdown, HTML, plain text). Feedback is always applied to the source, never to a PDF.',
     'The call returns as soon as the document is open. End your turn then: the user\'s feedback arrives later as a message from the callout plugin that starts with "Callout:". Do not open another review after applying feedback unless the user asks for one.',
   ].join(' '),
