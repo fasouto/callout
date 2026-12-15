@@ -119,6 +119,9 @@ xcodebuild -project Callout.xcodeproj -scheme Callout -configuration Release \
 [ -d "$app" ] || { echo "The build did not produce $app" >&2; exit 1; }
 cmp -s App/Acknowledgements.txt "$app/Contents/Resources/Acknowledgements.txt" \
   || { echo "The app is missing App/Acknowledgements.txt, which the libraries' licences require." >&2; exit 1; }
+version=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$app/Contents/Info.plist")
+[ "$("$app/Contents/Helpers/callout" --version)" = "callout $version" ] \
+  || { echo "The callout tool inside the app does not say it is version $version." >&2; exit 1; }
 
 codesign --verify --deep --strict "$app"
 # Every program in the bundle, Sparkle's helpers included. The check above
@@ -144,7 +147,6 @@ notarize "$zip"
 rm -f "$zip"
 xcrun stapler staple "$app"
 
-version=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$app/Contents/Info.plist")
 dmg="$out/Callout-$version.dmg"
 stage=$(mktemp -d)
 trap 'rm -rf "$stage"' EXIT

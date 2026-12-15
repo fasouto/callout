@@ -119,6 +119,10 @@ targets:
         PRODUCT_NAME: callout
         PRODUCT_BUNDLE_IDENTIFIER: me.fabiosouto.Callout.cli
         SKIP_INSTALL: YES
+        # A tool has no bundle, so its Info.plist goes inside the binary.
+        # `callout --version` reads MARKETING_VERSION from it.
+        GENERATE_INFOPLIST_FILE: YES
+        CREATE_INFOPLIST_SECTION_IN_BINARY: YES
 
   # The Share menu entry in Finder and Preview. An extension must be sandboxed
   # even though the app is not; it only passes the file's path on to the app.

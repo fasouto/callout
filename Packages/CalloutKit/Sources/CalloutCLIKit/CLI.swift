@@ -64,7 +64,8 @@ public enum ExitCode {
 }
 
 public enum CalloutCLI {
-    public static let version = "0.1.0"
+    /// The app's version, from the Info.plist that the build puts inside the tool.
+    public static let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "development"
 
     static let usage = """
     Usage:
