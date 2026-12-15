@@ -39,7 +39,7 @@ function world(
     tools.push(e.name)
     return { value: { tool: TOOL } }
   })
-  on('tool.call', () => ({ result: 'the engine ran it' }))
+  on('tool.run', () => ({ result: 'the engine ran it' }))
   mock.env(on, { HOME: '/Users/me' })
   mock.store(on, options.store ?? {})
   const clock = mock.clock(on)
@@ -234,11 +234,11 @@ test('a review restored from the store after a reload is delivered', async ($: a
 test('review_document denies a relative path and a missing file without launching', async ($: any, on: any) => {
   const w = world(on)
   await $.session.start(SESSION)
-  const relative = await $.tool.call({ tool: TOOL, path: 'cv.md' })
+  const relative = await $.tool.run({ tool: TOOL, path: 'cv.md' })
   expect(relative.deny).toContain('absolute path')
-  const missing = await $.tool.call({ tool: TOOL, path: '/work/missing.md' })
+  const missing = await $.tool.run({ tool: TOOL, path: '/work/missing.md' })
   expect(missing.deny).toBe('There is no file at /work/missing.md.')
-  const fromAgent = await $.tool.call({ tool: TOOL, path: '/work/cv.md', agentId: 'a1' })
+  const fromAgent = await $.tool.run({ tool: TOOL, path: '/work/cv.md', agentId: 'a1' })
   expect(fromAgent.deny).toContain('subagent')
   expect(w.runs).toEqual([])
 })
@@ -246,8 +246,9 @@ test('review_document denies a relative path and a missing file without launchin
 test('review_document opens the file with its title and Apply Edits saves it with a note and no turn', async ($: any, on: any) => {
   const w = world(on, { files: new Map([['/work/cv.md', '# CV']]) })
   await $.session.start(SESSION)
-  const { result } = await $.tool.call({ tool: TOOL, path: '/work/cv.md', title: 'CV for Acme' })
-  expect(result).toContain('CV for Acme is open in Callout. End your turn now')
+  const opened = await $.tool.run({ tool: TOOL, path: '/work/cv.md', title: 'CV for Acme' })
+  expect(opened.result).toContain('CV for Acme is open in Callout. End your turn now')
+  expect(opened.isEnd).toBe(true)
   const { argv, dir } = launchOf(w)
   expect(argv.slice(6)).toEqual(['review', '/work/cv.md', '--session', 's-1', '--json', '--title', 'CV for Acme'])
 
@@ -262,7 +263,7 @@ test('review_document opens the file with its title and Apply Edits saves it wit
 test('a file that changed while the review was open is left alone and the edits go to Claude', async ($: any, on: any) => {
   const w = world(on, { files: new Map([['/work/cv.md', '# CV']]) })
   await $.session.start(SESSION)
-  await $.tool.call({ tool: TOOL, path: '/work/cv.md' })
+  await $.tool.run({ tool: TOOL, path: '/work/cv.md' })
   const { dir } = launchOf(w)
 
   w.files.set('/work/cv.md', '# CV\n\nNewer.')

@@ -99,9 +99,10 @@ export const register: Register = on => {
       '--json',
     ])
     return { text: opened.ok ? openingText(opened.review) : opened.message }
-  }).catch(() => ({ text: 'Callout could not start the review.' }))
+  }).catch(($, e, next) => ({ text: `Callout could not start the review: ${next.error.message ?? next.error.kind}.` }))
 
-  on('tool.call', async ($, e, next) => {
+  // Served once the call is allowed: at tool.call, ahead of the permission check, the engine refuses the tool's $.process.run.
+  on('tool.run', async ($, e, next) => {
     if (toolName === undefined || e.tool !== toolName) return next(e)
     if (e.agentId !== undefined) return { deny: 'Callout reviews are opened from the main conversation only, not from a subagent.' }
     const args = Object.fromEntries(Object.entries(e).filter(([key]) => !ENGINE_EVENT_KEYS.has(key)))
@@ -109,8 +110,8 @@ export const register: Register = on => {
     const title = typeof args.title === 'string' && args.title.trim() !== '' ? args.title.trim() : undefined
     if (!path.startsWith('/')) return { deny: `review_document takes the absolute path of the finished file; ${JSON.stringify(path)} is not one.` }
     const opened = await openDocument($, path, title)
-    return opened.ok ? { result: toolResultText(opened.review) } : { deny: opened.message }
-  }).catch(($, e, next) => (next.called ? next(e) : { deny: 'Callout could not start the review.' }))
+    return opened.ok ? { result: toolResultText(opened.review), isEnd: true } : { deny: opened.message }
+  }).catch(($, e, next) => (next.called ? next(e) : { deny: `Callout could not start the review: ${next.error.message ?? next.error.kind}.` }))
 }
 
 type Opened = { ok: true; review: PendingReview } | { ok: false; message: string }
