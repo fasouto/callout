@@ -62,9 +62,9 @@ function world(
       version: versions.get(e.path) ?? 1,
     },
   }))
-  on('session.append', (_: any, e: any) => {
+  on('session.append', (_: any, e: any, next: any) => {
     appended.push(e.message.content[0].text)
-    return { value: { message: e.message } }
+    return next(e)
   })
   on('process.run', (_: any, e: any) => {
     const argv: string[] = [...e.argv]
@@ -243,7 +243,7 @@ test('review_document denies a relative path and a missing file without launchin
   expect(w.runs).toEqual([])
 })
 
-test('review_document opens the file with its title and the edits come back for the source', async ($: any, on: any) => {
+test('review_document opens the file with its title and Apply Edits saves it with a note and no turn', async ($: any, on: any) => {
   const w = world(on, { files: new Map([['/work/cv.md', '# CV']]) })
   await $.session.start(SESSION)
   const { result } = await $.tool.call({ tool: TOOL, path: '/work/cv.md', title: 'CV for Acme' })
@@ -253,8 +253,56 @@ test('review_document opens the file with its title and the edits come back for 
 
   finish(w, dir, { id: RESULT.id, decision: 'feedback', editedText: '# CV\n\nShorter.' })
   await w.clock.advance(1_000)
+  expect(w.files.get('/work/cv.md')).toBe('# CV\n\nShorter.')
+  expect(w.submits).toEqual([])
+  expect(w.appended).toEqual([expect.stringContaining('the plugin saved it to /work/cv.md. Re-read the file before you change it.')])
+  expect(w.logs).toEqual(['Callout: your edits to CV for Acme were saved to /work/cv.md.'])
+})
+
+test('a file that changed while the review was open is left alone and the edits go to Claude', async ($: any, on: any) => {
+  const w = world(on, { files: new Map([['/work/cv.md', '# CV']]) })
+  await $.session.start(SESSION)
+  await $.tool.call({ tool: TOOL, path: '/work/cv.md' })
+  const { dir } = launchOf(w)
+
+  w.files.set('/work/cv.md', '# CV\n\nNewer.')
+  w.versions.set('/work/cv.md', 7)
+  finish(w, dir, { id: RESULT.id, decision: 'feedback', editedText: '# CV\n\nShorter.' })
+  await w.clock.advance(1_000)
+  expect(w.files.get('/work/cv.md')).toBe('# CV\n\nNewer.')
+  expect(w.appended).toEqual([])
+  expect(w.submits).toHaveLength(1)
+  expect(w.submits[0]).toContain('changed on disk while the review was open, so the plugin did not save it')
+  expect(w.submits[0]).toContain('keep the newer changes')
+  expect(w.submits[0]).toContain('# CV\n\nShorter.')
+})
+
+test('a document record from an older plugin version has no version and Claude writes the edits', async ($: any, on: any) => {
+  const dir = '/Users/me/Library/Caches/Callout/launches/s-1-0-abc'
+  const files = new Map<string, string>([
+    ['/work/cv.md', '# CV'],
+    [`${dir}/stderr`, READY],
+    [`${dir}/pid`, '1\n'],
+  ])
+  const record = { session: 's-1', kind: 'document', folder: dir, subject: 'cv.md', path: '/work/cv.md', startedAt: 0, id: RESULT.id }
+  const w = world(on, { files, store: { reviews: [record] } })
+  await $.session.start(SESSION)
+  finish(w, dir, { id: RESULT.id, decision: 'feedback', editedText: '# CV\n\nShorter.' })
+  await w.clock.advance(1_000)
+  expect(w.files.get('/work/cv.md')).toBe('# CV')
   expect(w.submits).toEqual([expect.stringContaining('Write it verbatim to /work/cv.md')])
   expect(w.submits[0]).toContain('# CV\n\nShorter.')
+})
+
+test('an edited reply is submitted for Claude as the corrected text', async ($: any, on: any) => {
+  const w = world(on)
+  await $.session.start(SESSION)
+  await $.command.run({ command: 'callout', args: '' })
+  const { dir } = launchOf(w)
+  finish(w, dir, { id: RESULT.id, decision: 'feedback', editedText: 'Better reply.' })
+  await w.clock.advance(1_000)
+  expect(w.appended).toEqual([])
+  expect(w.submits).toEqual([expect.stringContaining('Treat it as the corrected text of that reply. The text:\n\nBetter reply.')])
 })
 
 test('a non-interactive session registers nothing', async ($: any, on: any) => {

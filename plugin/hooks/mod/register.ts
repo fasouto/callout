@@ -6,6 +6,7 @@ import {
   READY_WAIT_MS,
   STORE_KEY,
   USAGE,
+  type Outcome,
   type PendingReview,
   aliveArgv,
   baseName,
@@ -116,9 +117,10 @@ type Opened = { ok: true; review: PendingReview } | { ok: false; message: string
 
 async function openDocument($: EngineInterface, path: string, title?: string): Promise<Opened> {
   if (!(await $.fs.exists(path))) return { ok: false, message: `There is no file at ${path}.` }
-  if ((await $.fs.stat(path)).kind === 'dir') return { ok: false, message: `${path} is a folder. Give a file to open.` }
+  const { kind, version } = await $.fs.stat(path)
+  if (kind === 'dir') return { ok: false, message: `${path} is a folder. Give a file to open.` }
   const session = await $.session.id()
-  return open($, { session, kind: 'document', subject: title ?? baseName(path), path }, [
+  return open($, { session, kind: 'document', subject: title ?? baseName(path), path, ...(version === undefined ? {} : { version }) }, [
     'review',
     path,
     '--session',
@@ -230,15 +232,30 @@ async function settle($: EngineInterface, pending: PendingReview): Promise<void>
   if ((await $.process.run(claimArgv(folder))).exitCode !== 0) return
 
   const output = await readOutput($, folder)
-  const outcome = outcomeOf(output.stdout, output.stderr, output.exitCode)
+  const parsed = outcomeOf(output.stdout, output.stderr, output.exitCode)
+  const outcome = await save($, review, parsed)
   const file = overflowFile(review, outcome)
   if (file !== undefined && outcome.kind === 'edited') await $.fs.write(file, outcome.text)
   const delivery = deliveryFor(review, outcome)
   if ('submit' in delivery) await $.prompt.submit({ text: delivery.submit })
-  else $.ui.log(delivery.log)
+  else {
+    if ('note' in delivery) await $.session.append({ message: { type: 'user', content: [{ type: 'text', text: delivery.note }] } })
+    $.ui.log(delivery.log)
+  }
   await $.fs.write(fileIn(folder, 'delivered'), '')
   await forget($, review)
   if (file === undefined) await $.process.run(removeArgv(folder))
+}
+
+// A stale version is a miss, not an error: the file changed while the review was open, so Claude merges instead.
+async function save($: EngineInterface, review: PendingReview, outcome: Outcome): Promise<Outcome> {
+  if (outcome.kind !== 'edited' || review.kind !== 'document' || review.path === undefined || review.version === undefined) return outcome
+  try {
+    const written = await $.fs.write(review.path, outcome.text, { ifVersion: review.version })
+    return written.isSet ? { kind: 'saved' } : { ...outcome, conflict: true }
+  } catch {
+    return outcome
+  }
 }
 
 async function claimedAlready($: EngineInterface, review: PendingReview): Promise<void> {

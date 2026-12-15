@@ -10,16 +10,19 @@ export type PendingReview = {
   subject: string
   startedAt: number
   path?: string
+  /** The file's `FsStat.version` when the review opened; records from older plugin versions have none. */
+  version?: number
   id?: string
 }
 
 export type Outcome =
   | { kind: 'feedback'; feedback: string }
-  | { kind: 'edited'; text: string }
+  | { kind: 'edited'; text: string; conflict?: true }
+  | { kind: 'saved' }
   | { kind: 'approved' }
   | { kind: 'silent'; reason: string }
 
-export type Delivery = { submit: string } | { log: string }
+export type Delivery = { submit: string } | { log: string } | { note: string; log: string }
 
 export const STORE_KEY = 'reviews'
 export const RECORD_LIFETIME_MS = 7 * 24 * 60 * 60 * 1000
@@ -237,15 +240,22 @@ const DELIVERIES: { [K in Outcome['kind']]: (review: PendingReview, outcome: Ext
   }),
   edited: (review, outcome) => {
     const file = overflowFile(review, outcome)
+    const guidance = outcome.conflict
+      ? "Carry the user's edits into the file as it is now, keep the newer changes, and change nothing else."
+      : editedTarget(review)
     return {
       submit: [
-        `Callout: the user edited ${review.subject} directly.`,
-        file === undefined
-          ? `${editedTarget(review)} The text:\n\n${outcome.text}`
-          : `Read the edited text from ${file}. ${editedTarget(review)}`,
+        outcome.conflict
+          ? `Callout: the user edited ${review.subject} directly, but ${review.path} changed on disk while the review was open, so the plugin did not save it.`
+          : `Callout: the user edited ${review.subject} directly.`,
+        file === undefined ? `${guidance} The text:\n\n${outcome.text}` : `Read the edited text from ${file}. ${guidance}`,
       ].join('\n\n'),
     }
   },
+  saved: review => ({
+    note: `Callout: the user edited ${review.subject} directly in Callout, and the plugin saved it to ${review.path}. Re-read the file before you change it.`,
+    log: `Callout: your edits to ${review.subject} were saved to ${review.path}.`,
+  }),
   approved: review => ({ submit: `Callout: the user approved ${review.subject} without changes.` }),
   silent: (review, outcome) => ({ log: `Callout: ${review.subject}: ${outcome.reason}` }),
 }
@@ -263,7 +273,8 @@ export function isPendingReview(value: unknown): value is PendingReview {
     (record.kind === 'reply' || record.kind === 'document') &&
     typeof record.folder === 'string' &&
     typeof record.subject === 'string' &&
-    typeof record.startedAt === 'number'
+    typeof record.startedAt === 'number' &&
+    (record.version === undefined || typeof record.version === 'number')
   )
 }
 
