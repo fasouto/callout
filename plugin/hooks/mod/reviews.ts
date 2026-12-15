@@ -254,10 +254,10 @@ const DELIVERIES: { [K in Outcome['kind']]: (review: PendingReview, outcome: Ext
   },
   saved: review => ({
     note: `Callout: the user edited ${review.subject} directly in Callout, and the plugin saved it to ${review.path}. Re-read the file before you change it.`,
-    log: `Callout: your edits to ${review.subject} were saved to ${review.path}.`,
+    log: `Your edits to ${review.subject} were saved to ${review.path}.`,
   }),
   approved: review => ({ submit: `Callout: the user approved ${review.subject} without changes.` }),
-  silent: (review, outcome) => ({ log: `Callout: ${review.subject}: ${outcome.reason}` }),
+  silent: (review, outcome) => ({ log: `${review.subject}: ${outcome.reason}` }),
 }
 
 export function deliveryFor(review: PendingReview, outcome: Outcome): Delivery {

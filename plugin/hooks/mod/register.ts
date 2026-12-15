@@ -264,7 +264,7 @@ async function claimedAlready($: EngineInterface, review: PendingReview): Promis
   const claimed = await $.fs.stat(fileIn(review.folder, 'settled'))
   if ((await $.clock.now()) - claimed.mtimeMs < CLAIM_LIFETIME_MS) return
   const recover = review.id === undefined ? '' : `; \`callout result ${review.id}\` prints it`
-  $.ui.log(`Callout: ${review.subject} finished, but its result was not delivered${recover}.`)
+  $.ui.log(`${review.subject} finished, but its result was not delivered${recover}.`)
   await forget($, review)
   await $.process.run(removeArgv(review.folder))
 }

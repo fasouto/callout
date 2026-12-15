@@ -199,7 +199,7 @@ test('a cancelled review submits nothing and leaves a log line', async ($: any, 
   finish(w, dir, { id: RESULT.id, decision: 'cancel' })
   await w.clock.advance(1_000)
   expect(w.submits).toEqual([])
-  expect(w.logs).toEqual(["Callout: Claude's last reply: The review was cancelled. No feedback was given."])
+  expect(w.logs).toEqual(["Claude's last reply: The review was cancelled. No feedback was given."])
 })
 
 test('a tool that exits before the review opens answers with its own words', async ($: any, on: any) => {
@@ -257,7 +257,7 @@ test('review_document opens the file with its title and Apply Edits saves it wit
   expect(w.files.get('/work/cv.md')).toBe('# CV\n\nShorter.')
   expect(w.submits).toEqual([])
   expect(w.appended).toEqual([expect.stringContaining('the plugin saved it to /work/cv.md. Re-read the file before you change it.')])
-  expect(w.logs).toEqual(['Callout: your edits to CV for Acme were saved to /work/cv.md.'])
+  expect(w.logs).toEqual(['Your edits to CV for Acme were saved to /work/cv.md.'])
 })
 
 test('a file that changed while the review was open is left alone and the edits go to Claude', async ($: any, on: any) => {
