@@ -17,7 +17,8 @@ export type PendingReview = {
 
 export type Outcome =
   | { kind: 'feedback'; feedback: string }
-  | { kind: 'edited'; text: string; conflict?: true }
+  /** `conflict`: the file changed while the review was open; `opened` then holds the text the review opened, when it was kept. */
+  | { kind: 'edited'; text: string; conflict?: true; opened?: string }
   | { kind: 'saved' }
   | { kind: 'approved' }
   | { kind: 'silent'; reason: string }
@@ -40,6 +41,7 @@ export const FILES = {
   settled: 'settled',
   delivered: 'settled/delivered',
   edited: 'edited.md',
+  opened: 'opened.txt',
 } as const
 
 export function fileIn(folder: string, name: keyof typeof FILES): string {
@@ -240,9 +242,11 @@ const DELIVERIES: { [K in Outcome['kind']]: (review: PendingReview, outcome: Ext
   }),
   edited: (review, outcome) => {
     const file = overflowFile(review, outcome)
-    const guidance = outcome.conflict
-      ? "Carry the user's edits into the file as it is now, keep the newer changes, and change nothing else."
-      : editedTarget(review)
+    const guidance = !outcome.conflict
+      ? editedTarget(review)
+      : outcome.opened === undefined
+        ? "Carry the user's edits into the file as it is now, keep the newer changes, and change nothing else."
+        : `The file as the review opened it is at ${outcome.opened}: compare the user's text with it to see exactly what the user changed, make those changes in the file as it is now, keep the newer changes, and change nothing else.`
     return {
       submit: [
         outcome.conflict

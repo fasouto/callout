@@ -258,6 +258,7 @@ test('review_document opens the file with its title and Apply Edits saves it wit
   expect(w.submits).toEqual([])
   expect(w.appended).toEqual([expect.stringContaining('the plugin saved it to /work/cv.md. Re-read the file before you change it.')])
   expect(w.logs).toEqual(['Your edits to CV for Acme were saved to /work/cv.md.'])
+  expect([...w.files.keys()].some(key => key.startsWith(`${dir}/`))).toBe(false)
 })
 
 test('a file that changed while the review was open is left alone and the edits go to Claude', async ($: any, on: any) => {
@@ -274,6 +275,8 @@ test('a file that changed while the review was open is left alone and the edits 
   expect(w.appended).toEqual([])
   expect(w.submits).toHaveLength(1)
   expect(w.submits[0]).toContain('changed on disk while the review was open, so the plugin did not save it')
+  expect(w.submits[0]).toContain(`The file as the review opened it is at ${dir}/opened.txt`)
+  expect(w.files.get(`${dir}/opened.txt`)).toBe('# CV')
   expect(w.submits[0]).toContain('keep the newer changes')
   expect(w.submits[0]).toContain('# CV\n\nShorter.')
 })

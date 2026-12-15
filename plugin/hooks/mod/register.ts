@@ -120,8 +120,10 @@ async function openDocument($: EngineInterface, path: string, title?: string): P
   if (!(await $.fs.exists(path))) return { ok: false, message: `There is no file at ${path}.` }
   const { kind, version } = await $.fs.stat(path)
   if (kind === 'dir') return { ok: false, message: `${path} is a folder. Give a file to open.` }
+  // Kept so that, if the file changes while the review is open, Claude can tell the user's edits from the newer changes.
+  const text = path.toLowerCase().endsWith('.pdf') ? undefined : await $.fs.read(path).catch(() => undefined)
   const session = await $.session.id()
-  return open($, { session, kind: 'document', subject: title ?? baseName(path), path, ...(version === undefined ? {} : { version }) }, [
+  const opened = await open($, { session, kind: 'document', subject: title ?? baseName(path), path, ...(version === undefined ? {} : { version }) }, [
     'review',
     path,
     '--session',
@@ -129,6 +131,8 @@ async function openDocument($: EngineInterface, path: string, title?: string): P
     '--json',
     ...(title === undefined ? [] : ['--title', title]),
   ])
+  if (opened.ok && text !== undefined) await $.fs.write(fileIn(opened.review.folder, 'opened'), text)
+  return opened
 }
 
 async function open($: EngineInterface, review: Omit<PendingReview, 'folder' | 'startedAt'>, toolArgs: readonly string[]): Promise<Opened> {
@@ -245,7 +249,8 @@ async function settle($: EngineInterface, pending: PendingReview): Promise<void>
   }
   await $.fs.write(fileIn(folder, 'delivered'), '')
   await forget($, review)
-  if (file === undefined) await $.process.run(removeArgv(folder))
+  const keepFolder = file !== undefined || (outcome.kind === 'edited' && outcome.opened !== undefined)
+  if (!keepFolder) await $.process.run(removeArgv(folder))
 }
 
 // A stale version is a miss, not an error: the file changed while the review was open, so Claude merges instead.
@@ -253,7 +258,9 @@ async function save($: EngineInterface, review: PendingReview, outcome: Outcome)
   if (outcome.kind !== 'edited' || review.kind !== 'document' || review.path === undefined || review.version === undefined) return outcome
   try {
     const written = await $.fs.write(review.path, outcome.text, { ifVersion: review.version })
-    return written.isSet ? { kind: 'saved' } : { ...outcome, conflict: true }
+    if (written.isSet) return { kind: 'saved' }
+    const opened = fileIn(review.folder, 'opened')
+    return { ...outcome, conflict: true, ...((await $.fs.exists(opened)) ? { opened } : {}) }
   } catch {
     return outcome
   }
