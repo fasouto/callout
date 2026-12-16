@@ -91,7 +91,15 @@ function cleanPath(path: string): string {
 }
 
 export const USAGE =
-  'Usage: /callout [replies back | file]. The number says which reply to review: 2 is the one before the last, 3 the one before that; nothing reviews the last reply. A file path, relative to the session\'s folder, opens that file instead.'
+  'Usage: /callout [replies back | file | which file]. The number says which reply to review: 2 is the one before the last, 3 the one before that; nothing reviews the last reply. A file path, relative to the session\'s folder, opens that file instead, and any other words ask Claude to find the file they describe.'
+
+export function findFilePrompt(args: string, cwd: string): string {
+  return [
+    `The user typed \`/callout ${args}\`, which names no file, so it is up to you to find the one they mean.`,
+    `Look in ${cwd} and in this conversation, then open the file with the review_document tool.`,
+    'If no file fits, or several could, ask the user which one instead of guessing.',
+  ].join(' ')
+}
 
 // `$.process.run` ends at ten minutes and a `$.process.spawn` child dies with a
 // module reload, and a review can outlast both, so the tool runs detached.

@@ -13,6 +13,7 @@ import {
   claimArgv,
   deliveryFor,
   fileIn,
+  findFilePrompt,
   isPendingReview,
   launchArgv,
   launchFolder,
@@ -69,8 +70,8 @@ export const register: Register = on => {
     shim = `${$.plugin.root}/bin/callout`
     await $.command.register({
       name: COMMAND,
-      description: "Open Claude's last reply in Callout to mark it up, with a number an earlier one, or with a file path that file.",
-      argumentHint: '[replies back | file]',
+      description: "Open Claude's last reply in Callout to mark it up. A number opens an earlier reply, and a file path, or words describing a file, open that file.",
+      argumentHint: '[replies back | file | which file]',
     })
     toolName = (await $.tool.register(TOOL)).tool
     // Not awaited here: delivering submits a prompt, which waits for the session this hook is starting.
@@ -84,9 +85,16 @@ export const register: Register = on => {
   })
 
   on('command.run', { command: COMMAND }, async ($, e) => {
-    const parsed = parseCalloutArgs(e.args, await $.session.cwd(), await $.env.get('HOME'))
+    const cwd = await $.session.cwd()
+    const parsed = parseCalloutArgs(e.args, cwd, await $.env.get('HOME'))
     if (parsed === undefined) return { text: USAGE }
     if (parsed.kind === 'file') {
+      if (!(await isFile($, parsed.path))) {
+        const text = findFilePrompt(e.args.trim(), cwd)
+        // Submitted once the command has run: from inside its hook the engine refuses, as the prompt would wait on that hook.
+        $.clock.after(1, () => void $.prompt.submit({ text }))
+        return {}
+      }
       const opened = await openDocument($, parsed.path)
       return { text: opened.ok ? openingText(opened.review) : opened.message }
     }
@@ -115,6 +123,10 @@ export const register: Register = on => {
 }
 
 type Opened = { ok: true; review: PendingReview } | { ok: false; message: string }
+
+async function isFile($: EngineInterface, path: string): Promise<boolean> {
+  return (await $.fs.exists(path)) && (await $.fs.stat(path)).kind !== 'dir'
+}
 
 async function openDocument($: EngineInterface, path: string, title?: string): Promise<Opened> {
   if (!(await $.fs.exists(path))) return { ok: false, message: `There is no file at ${path}.` }

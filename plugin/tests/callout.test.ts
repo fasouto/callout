@@ -158,15 +158,30 @@ test('/callout opens a path the prompt box completed after an @', async ($: any,
   expect(opened).toEqual(['/work/notes/article.md', '/work/my post.md'])
 })
 
-test('/callout answers the usage line, a missing file or a folder and launches nothing', async ($: any, on: any) => {
-  const w = world(on, { files: new Map([['/work/notes/a.md', 'A']]) })
+test('/callout 0 answers the usage line and launches nothing', async ($: any, on: any) => {
+  const w = world(on)
   await $.session.start(SESSION)
   const zero = await $.command.run({ command: 'callout', args: '0' })
-  expect(zero.text).toContain('Usage: /callout [replies back | file]')
-  const missing = await $.command.run({ command: 'callout', args: 'missing.md' })
-  expect(missing.text).toBe('There is no file at /work/missing.md.')
-  const folder = await $.command.run({ command: 'callout', args: './notes/../notes' })
-  expect(folder.text).toBe('/work/notes is a folder. Give a file to open.')
+  expect(zero.text).toContain('Usage: /callout [replies back | file | which file]')
+  expect(w.runs).toEqual([])
+  expect(w.submits).toEqual([])
+})
+
+test('/callout with words, a missing file or a folder asks Claude to find the file and launches nothing', async ($: any, on: any) => {
+  const w = world(on, { files: new Map([['/work/notes/a.md', 'A']]) })
+  await $.session.start(SESSION)
+  const words = await $.command.run({ command: 'callout', args: ' open the sample plan ' })
+  expect(words.text).toBeUndefined()
+  await $.command.run({ command: 'callout', args: 'missing.md' })
+  await $.command.run({ command: 'callout', args: './notes/../notes' })
+  expect(w.submits).toEqual([])
+  await w.clock.advance(1)
+  expect(w.submits).toHaveLength(3)
+  expect(w.submits[0]).toContain('The user typed `/callout open the sample plan`')
+  expect(w.submits[0]).toContain('Look in /work and in this conversation, then open the file with the review_document tool.')
+  expect(w.submits[0]).toContain('ask the user which one instead of guessing')
+  expect(w.submits[1]).toContain('`/callout missing.md`')
+  expect(w.submits[2]).toContain('`/callout ./notes/../notes`')
   expect(w.runs).toEqual([])
 })
 
